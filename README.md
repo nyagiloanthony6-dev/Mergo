@@ -39,14 +39,41 @@ heavy cargo: if basis is CBM and kg/CBM > threshold and a KG rate exists → cha
 - Rates are versioned by `effective_from`. A new rate doesn't change receipts already recorded, and each item stores the rate it was charged at.
 - Trigger `trg_price_item` is the source of truth. `src/lib/pricing.ts` only shows the live preview in the receiving form.
 
+## Platform (multi-client) model
+
+Mergo is one application serving many cargo companies. Each company's data is isolated by row-level security. **You (Serengeti Labs) are the super admin** above all companies.
+
+| | Super admin (`/admin`) | Client company admin (`/settings`) |
+|---|---|---|
+| Create companies + first admin login | ✓ | |
+| Approve self-registered companies | ✓ | |
+| Suspend / reactivate a company | ✓ (instantly locks all its users out of all data) | |
+| Plan, monthly fee, paid-until, private notes | ✓ | sees plan and paid-until only |
+| Usage per company (users, receipts, containers, CBM, last activity) | ✓ | |
+| Reset any user's password, block a user | ✓ | |
+| Company name, contact details, TIN, heavy-cargo threshold | ✓ | ✓ |
+| Branches, categories, rates, FX, staff | | ✓ |
+
+**Company lifecycle:** `pending` (self-registered, waiting for you) → `active` → `suspended`. Only active companies can reach any data. Pending and suspended users see a status page with your support contact (`NEXT_PUBLIC_SUPPORT_CONTACT`).
+
+**Subscriptions:** set the plan, monthly fee and paid-until date per company, and use "+1 / +3 / +12 months" to extend. Clients see a banner from 5 days before the due date. Suspending is a manual decision.
+
+### Make yourself super admin (once)
+After running the migrations, sign up or create your user, then in the Supabase SQL editor run:
+```sql
+insert into platform_admins (user_id)
+select id from auth.users where email = 'your-email@example.com';
+```
+Sign in again and you'll land on **/admin**. If you also run your own cargo company in Mergo, create it in /admin and add yourself as a user. The sidebar then shows both the platform console and your company.
+
 ## Setup
 
-1. **Create a Supabase project.** In the SQL editor, run `supabase/migrations/0001_init.sql`, then `0002_storage.sql`.
+1. **Create a Supabase project.** In the SQL editor, run `supabase/migrations/0001_init.sql`, then `0002_storage.sql`, then `0003_platform.sql`.
    (Or use the CLI: `supabase link` then `supabase db push`.)
 2. In **Authentication → Providers**, keep Email enabled. While testing, you can turn off "Confirm email".
 3. Copy `.env.example` to `.env.local` and fill in the URL, anon key and service-role key. The service-role key is only used by admins to create staff accounts.
 4. Run `npm install` and then `npm run dev`. Open http://localhost:3000.
-5. Sign up, then create your company (you become admin). In Settings, add branches, categories, rates and the exchange rate. Then start receiving goods.
+5. Make yourself super admin (see above), then create client companies in /admin. Client admins sign in and set up their branches, categories, rates and exchange rate under Settings.
 
 **Deploy:** push to GitHub, import the repo in Vercel, and add the same env vars.
 

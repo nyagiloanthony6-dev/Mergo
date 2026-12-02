@@ -60,3 +60,9 @@ export function ContainerHead({ c }: { c: Record<string, any> }) {
     </div>
   );
 }
+
+/** Contact line under the company name on printed documents. */
+export function CompanyContact({ company }: { company: { phone: string | null; email: string | null; address: string | null; tin: string | null } }) {
+  const parts = [company.address, company.phone, company.email, company.tin && `TIN ${company.tin}`].filter(Boolean);
+  return parts.length ? <div className="text-xs text-slate-500">{parts.join(" · ")}</div> : null;
+}

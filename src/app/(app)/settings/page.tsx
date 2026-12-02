@@ -43,16 +43,20 @@ export default async function SettingsPage({ searchParams }: { searchParams: SP 
       <PageHeader title="Settings" subtitle={isAdmin ? "Configuration used across the system" : "Read only — ask an admin to change settings"} />
       <Flash error={error} ok={ok} />
 
-      <Card title="Company">
+      <Card title={<>Company {me.company.plan && <span className="ml-2 text-xs font-normal text-slate-500">Plan: {me.company.plan}{me.company.paid_until && <> · paid until {date(me.company.paid_until)}</>}</span>}</>}>
         <form action={updateCompany} className="grid gap-4 sm:grid-cols-3">
           <Field label="Company name"><input name="name" defaultValue={me.company.name} className="input" required /></Field>
           <Field label="Heavy cargo threshold (kg per CBM)">
             <input name="heavy_kg_per_cbm" type="number" step="1" min="1" defaultValue={me.company.heavy_kg_per_cbm} className="input" required />
           </Field>
-          <div className="flex items-end">{isAdmin && <button className="btn">Save</button>}</div>
-          <p className="text-xs text-slate-500 sm:col-span-3">
-            When a CBM-priced item weighs more than this per CBM, it is charged by weight (KG rate) instead.
+          <Field label="TIN"><input name="tin" defaultValue={me.company.tin ?? ""} className="input" /></Field>
+          <Field label="Phone"><input name="phone" defaultValue={me.company.phone ?? ""} className="input" /></Field>
+          <Field label="Email"><input name="email" type="email" defaultValue={me.company.email ?? ""} className="input" /></Field>
+          <Field label="Address"><input name="address" defaultValue={me.company.address ?? ""} className="input" /></Field>
+          <p className="text-xs text-slate-500 sm:col-span-2">
+            Contact details print on receipts, packing lists and release orders. When a CBM-priced item weighs more than the threshold per CBM, it is charged by weight (KG rate) instead.
           </p>
+          <div className="flex items-end justify-end">{isAdmin && <button className="btn">Save</button>}</div>
         </form>
       </Card>
 

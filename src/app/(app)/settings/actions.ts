@@ -11,7 +11,14 @@ export async function updateCompany(fd: FormData) {
   const supabase = await createClient();
   const { error } = await supabase
     .from("companies")
-    .update({ name: str(fd, "name"), heavy_kg_per_cbm: Number(str(fd, "heavy_kg_per_cbm")) })
+    .update({
+      name: str(fd, "name"),
+      heavy_kg_per_cbm: Number(str(fd, "heavy_kg_per_cbm")),
+      phone: optStr(fd, "phone"),
+      email: optStr(fd, "email"),
+      address: optStr(fd, "address"),
+      tin: optStr(fd, "tin"),
+    })
     .eq("id", me.company_id);
   if (error) fail(P, error);
   revalidatePath("/", "layout");

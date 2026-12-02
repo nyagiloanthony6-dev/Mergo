@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { date, num } from "@/lib/format";
-import { ContainerHead, PackingTable, containerLines } from "../../../PackingList";
+import { ContainerHead, PackingTable, containerLines, CompanyContact } from "../../../PackingList";
 
 export default async function BlPackingList({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -17,7 +17,7 @@ export default async function BlPackingList({ params }: { params: Promise<{ id: 
   return (
     <>
       <div className="mb-4 flex items-start justify-between border-b-2 border-ink pb-3">
-        <div><div className="text-lg font-bold">{me.company.name}</div><div className="text-slate-500">Combined packing list for customs</div></div>
+        <div><div className="text-lg font-bold">{me.company.name}</div><CompanyContact company={me.company} /><div className="text-slate-500">Combined packing list for customs</div></div>
         <div className="text-right"><div className="text-xl font-bold tracking-wide">PACKING LIST</div><div className="font-mono">BL {bl.bl_no}</div></div>
       </div>
       <div className="mb-6 grid grid-cols-4 gap-x-6 gap-y-1">

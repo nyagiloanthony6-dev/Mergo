@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { requireProfile } from "@/lib/auth";
+import { CompanyContact } from "../../PackingList";
 import { createClient } from "@/lib/supabase/server";
 import { dateTime, num, usd } from "@/lib/format";
 
@@ -13,7 +14,7 @@ export default async function ReceiptPrint({ params }: { params: Promise<{ id: s
   return (
     <div className="mx-auto max-w-2xl">
       <div className="mb-4 flex items-start justify-between border-b-2 border-ink pb-3">
-        <div><div className="text-lg font-bold">{me.company.name}</div><div className="text-slate-500">{r.branch_name} warehouse</div></div>
+        <div><div className="text-lg font-bold">{me.company.name}</div><CompanyContact company={me.company} /><div className="text-slate-500">{r.branch_name} warehouse</div></div>
         <div className="text-right"><div className="text-lg font-bold">GOODS RECEIPT</div><div className="font-mono text-base">{r.receipt_no}</div><div className="text-slate-500">{dateTime(r.received_at)}</div></div>
       </div>
       <div className="mb-4"><span className="text-slate-500">Customer:</span> <b>{r.customer_name}</b> · {r.customer_phone}</div>

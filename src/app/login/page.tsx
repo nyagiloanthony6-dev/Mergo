@@ -28,7 +28,7 @@ export default async function LoginPage({ searchParams }: { searchParams: SP }) 
             {mode === "signup" ? (
               <a href="/login" className="text-brand-600 hover:underline">Already have an account? Sign in</a>
             ) : (
-              <a href="/login?mode=signup" className="text-brand-600 hover:underline">New company? Create an account</a>
+              <a href="/login?mode=signup" className="text-brand-600 hover:underline">New cargo company? Request an account</a>
             )}
           </p>
         </form>
