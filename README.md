@@ -66,9 +66,18 @@ select id from auth.users where email = 'your-email@example.com';
 ```
 Sign in again and you'll land on **/admin**. If you also run your own cargo company in Mergo, create it in /admin and add yourself as a user. The sidebar then shows both the platform console and your company.
 
+## Customer special rates (discounts)
+
+A customer can have negotiated rates, e.g. standard General goods = $500/CBM but customer X pays $400/CBM.
+
+- Set them on the **customer page → Special rates**. Only admin or finance roles can do this. Choose the category and branch (or all branches), and the CBM, KG or PC rates and minimum charge. Fields you leave empty keep the standard rate. Add an optional validity period and a note on who approved it.
+- Receiving applies the special rate automatically, and the form shows the standard price crossed out.
+- Every item stores the standard rate and charge next to the charged ones, plus `discount_usd`. Receipts and the customer page show the discount given, and the printed receipt shows it as "Special rate discount".
+- To apply a new special rate to goods already received, set its "Valid from" on or before the receipt date and press **Re-apply rates** on the receipt (admin or finance; only before release).
+
 ## Setup
 
-1. **Create a Supabase project.** In the SQL editor, run `supabase/migrations/0001_init.sql`, then `0002_storage.sql`, then `0003_platform.sql`.
+1. **Create a Supabase project.** In the SQL editor, run the files in `supabase/migrations/` in order (`0001` → `0004`).
    (Or use the CLI: `supabase link` then `supabase db push`.)
 2. In **Authentication → Providers**, keep Email enabled. While testing, you can turn off "Confirm email".
 3. Copy `.env.example` to `.env.local` and fill in the URL, anon key and service-role key. The service-role key is only used by admins to create staff accounts.
@@ -95,7 +104,7 @@ Sign in again and you'll land on **/admin**. If you also run your own cargo comp
 ## Planned next (schema is ready for them)
 
 - **Price master per product/item per branch:** add a `price_master` table (item → branch → rate). The pricing trigger looks it up before the category rate.
-- **Discounts and waivers:** add an `adjustments` table (receipt_id or container_id, type, amount_usd, reason, approved_by). The balance views subtract it.
+- **One-off discounts and waivers** (on top of special rates): add an `adjustments` table (receipt_id or container_id, type, amount_usd, reason, approved_by). The balance views subtract it.
 - Integration with the LCL delivery dispatch system: release orders with `delivery_method = 'delivery'` are its input.
 - SMS/WhatsApp notifications on stage changes, and customer invoices/statements.
 

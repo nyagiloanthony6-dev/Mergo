@@ -25,13 +25,14 @@ export default async function ReceiptPrint({ params }: { params: Promise<{ id: s
             <tr key={i.id}>
               <td>{i.item_name}<div className="text-xs text-slate-500">{i.category?.name}</div></td>
               <td className="text-right">{i.packages}</td><td className="text-right">{num(i.cbm, 3)}</td><td className="text-right">{num(i.weight_kg)}</td>
-              <td className="text-xs">{num(i.chargeable_qty, 3)} {i.basis_applied} × {usd(i.rate_usd)}</td>
+              <td className="text-xs">{num(i.chargeable_qty, 3)} {i.basis_applied} × {usd(i.rate_usd)}{i.special_rate_id && " (special)"}</td>
               <td className="text-right">{usd(i.charge_usd)}</td>
             </tr>
           ))}
         </tbody>
       </table>
       <div className="ml-auto w-64 space-y-1">
+        {Number(r.discount_usd) > 0 && <div className="flex justify-between text-slate-600"><span>Special rate discount</span><span>−{usd(r.discount_usd)}</span></div>}
         <div className="flex justify-between"><span>Total</span><b>{usd(r.total_charge_usd)}</b></div>
         <div className="flex justify-between"><span>Paid</span><span>{usd(r.paid_usd)}</span></div>
         <div className="flex justify-between border-t border-slate-300 pt-1"><span>Balance</span><b>{usd(r.balance_usd)}</b></div>

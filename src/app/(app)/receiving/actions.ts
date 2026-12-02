@@ -10,7 +10,9 @@ export async function findCustomerByPhone(phone: string) {
   await requireProfile();
   const supabase = await createClient();
   const { data } = await supabase.from("customers").select("id, name, phone").eq("phone", normalizePhone(phone)).maybeSingle();
-  return data;
+  if (!data) return null;
+  const { data: specials } = await supabase.from("customer_rates").select("*").eq("customer_id", data.id).eq("active", true);
+  return { ...data, specials: (specials ?? []) as import("@/lib/pricing").SpecialRate[] };
 }
 
 /** Find or create a customer by phone; updates the name if it changed. */
@@ -95,6 +97,20 @@ export async function addItem(fd: FormData) {
   if (error) fail(back, error);
   revalidatePath(back);
   redirect(back);
+}
+
+/** Re-price all items of a receipt with today's rules (e.g. special rate agreed after receiving). */
+export async function repriceReceipt(fd: FormData) {
+  const me = await requireProfile();
+  const id = str(fd, "receipt_id");
+  const back = `/receiving/${id}`;
+  if (!["admin", "finance"].includes(me.role)) fail(back, "Only admin or finance can re-apply rates");
+  const supabase = await createClient();
+  const { data: r } = await supabase.from("v_receipt_summary").select("release_no").eq("id", id).single();
+  if (r?.release_no) fail(back, "Goods already released — rates can no longer change");
+  const { error } = await supabase.from("lcl_receipt_items").update({ rate_id: null }).eq("receipt_id", id);
+  if (error) fail(back, error);
+  redirect(back + "?ok=" + encodeURIComponent("Rates re-applied"));
 }
 
 export async function deleteItem(fd: FormData) {

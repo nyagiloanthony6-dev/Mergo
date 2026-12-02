@@ -4,11 +4,13 @@ import { createClient } from "@/lib/supabase/server";
 import { flashParams, type SP } from "@/lib/flash";
 import { date, dateTime, num, tzs, usd } from "@/lib/format";
 import { Badge, Card, Field, Flash, PageHeader } from "@/components/ui";
-import { addItem, deleteItem } from "../actions";
+import { addItem, deleteItem, repriceReceipt } from "../actions";
+import { requireProfile } from "@/lib/auth";
 
 export default async function ReceiptDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
   const { id } = await params;
   const { error, ok } = await flashParams(searchParams);
+  const me = await requireProfile();
   const supabase = await createClient();
   const { data: r } = await supabase.from("v_receipt_summary").select("*").eq("id", id).maybeSingle();
   if (!r) notFound();
@@ -34,6 +36,12 @@ export default async function ReceiptDetail({ params, searchParams }: { params: 
             <Link href={`/print/receipt/${r.id}`} target="_blank" className="btn-secondary">Print receipt</Link>
             <Link href={`/payments/new?receipt=${r.id}`} className="btn-secondary">Record payment</Link>
             <Link href={`/customers/${r.customer_id}`} className="btn-secondary">Customer</Link>
+            {editable && ["admin", "finance"].includes(me.role) && (
+              <form action={repriceReceipt}>
+                <input type="hidden" name="receipt_id" value={r.id} />
+                <button className="btn-secondary" title="Recalculate with current standard and special rates">Re-apply rates</button>
+              </form>
+            )}
           </>
         }
       />
@@ -42,7 +50,10 @@ export default async function ReceiptDetail({ params, searchParams }: { params: 
       <div className="grid gap-4 sm:grid-cols-5">
         <div className="card p-4"><div className="label">Stage</div><Badge value={r.stage} /></div>
         <div className="card p-4"><div className="label">Packages / CBM / KG</div><div className="font-medium tabular-nums">{r.total_packages} · {num(r.total_cbm, 3)} · {num(r.total_kg)}</div></div>
-        <div className="card p-4"><div className="label">Charge</div><div className="text-lg font-semibold">{usd(r.total_charge_usd)}</div></div>
+        <div className="card p-4">
+          <div className="label">Charge</div><div className="text-lg font-semibold">{usd(r.total_charge_usd)}</div>
+          {Number(r.discount_usd) !== 0 && <div className="text-xs text-amber-800">{Number(r.discount_usd) > 0 ? "special rate discount" : "special rate surcharge"} {usd(Math.abs(Number(r.discount_usd)))}</div>}
+        </div>
         <div className="card p-4"><div className="label">Paid</div><div className="text-lg font-semibold">{usd(r.paid_usd)}</div></div>
         <div className="card p-4"><div className="label">Balance</div><div className={`text-lg font-semibold ${Number(r.balance_usd) > 0 ? "text-red-700" : "text-emerald-700"}`}>{usd(r.balance_usd)}</div></div>
       </div>
@@ -62,8 +73,15 @@ export default async function ReceiptDetail({ params, searchParams }: { params: 
                   <td className="num">{num(i.weight_kg)}</td>
                   <td className="num">{i.pieces}</td>
                   <td className="num">{i.packages}</td>
-                  <td className="text-xs">{num(i.chargeable_qty, 3)} {i.basis_applied} × {usd(i.rate_usd)}</td>
-                  <td className="num font-medium">{usd(i.charge_usd)}</td>
+                  <td className="text-xs">
+                    {num(i.chargeable_qty, 3)} {i.basis_applied} × {usd(i.rate_usd)}
+                    {i.special_rate_id && <span className="ml-1 rounded bg-saffron-soft px-1 text-amber-900">special</span>}
+                    {i.special_rate_id && i.standard_rate_usd != null && Number(i.standard_rate_usd) !== Number(i.rate_usd) && <div className="text-slate-400">standard {usd(i.standard_rate_usd)}</div>}
+                  </td>
+                  <td className="num font-medium">
+                    {usd(i.charge_usd)}
+                    {Number(i.discount_usd) > 0 && <div className="text-xs font-normal text-slate-400 line-through">{usd(i.standard_charge_usd)}</div>}
+                  </td>
                   <td>{i.container ? <Link href={`/containers/${i.container.id}`} className="font-mono text-brand-600 hover:underline">{i.container.container_no}</Link> : <span className="text-slate-400">awaiting</span>}</td>
                   <td>{i.tally_status !== "pending" ? <><Badge value={i.tally_status} />{i.location && <div className="text-xs text-slate-500">{i.location}</div>}</> : "—"}</td>
                   <td>

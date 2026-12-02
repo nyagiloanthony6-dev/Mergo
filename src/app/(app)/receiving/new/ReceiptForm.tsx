@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState, useTransition } from "react";
-import { pickRate, priceItem, type Rate } from "@/lib/pricing";
+import { pickRate, pickSpecial, priceWithSpecial, type Rate, type SpecialRate } from "@/lib/pricing";
 import { usd } from "@/lib/format";
 import { createReceipt, findCustomerByPhone } from "../actions";
 
@@ -17,6 +17,7 @@ export function ReceiptForm({ branches, categories, rates, heavyKgPerCbm, defaul
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
   const [known, setKnown] = useState<string | null>(null);
+  const [specials, setSpecials] = useState<SpecialRate[]>([]);
   const [notes, setNotes] = useState("");
   const [rows, setRows] = useState<Row[]>([blank(1, categories[0]?.id)]);
   const [error, setError] = useState<string | null>(null);
@@ -25,11 +26,13 @@ export function ReceiptForm({ branches, categories, rates, heavyKgPerCbm, defaul
   const priced = useMemo(
     () => rows.map((r) => {
       const rate = pickRate(rates, r.category_id, branchId);
-      return { rate, price: priceItem({ cbm: +r.cbm || 0, weight_kg: +r.weight_kg || 0, pieces: +r.pieces || 0 }, rate, heavyKgPerCbm) };
+      const special = pickSpecial(specials, r.category_id, branchId);
+      return { rate: rate ?? special, price: priceWithSpecial({ cbm: +r.cbm || 0, weight_kg: +r.weight_kg || 0, pieces: +r.pieces || 0 }, rate, special, heavyKgPerCbm) };
     }),
-    [rows, rates, branchId, heavyKgPerCbm],
+    [rows, rates, specials, branchId, heavyKgPerCbm],
   );
   const total = priced.reduce((s, p) => s + (p.price?.charge ?? 0), 0);
+  const discount = priced.reduce((s, p) => s + (p.price?.discount ?? 0), 0);
   const totals = rows.reduce((t, r) => ({ cbm: t.cbm + (+r.cbm || 0), kg: t.kg + (+r.weight_kg || 0), pk: t.pk + (+r.packages || 0) }), { cbm: 0, kg: 0, pk: 0 });
 
   const update = (key: number, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
@@ -37,7 +40,7 @@ export function ReceiptForm({ branches, categories, rates, heavyKgPerCbm, defaul
   async function lookup() {
     if (phone.replace(/\D/g, "").length < 9) return;
     const c = await findCustomerByPhone(phone);
-    if (c) { setName(c.name); setKnown(c.name); } else setKnown(null);
+    if (c) { setName(c.name); setKnown(c.name); setSpecials(c.specials); } else { setKnown(null); setSpecials([]); }
   }
 
   function submit() {
@@ -72,7 +75,7 @@ export function ReceiptForm({ branches, categories, rates, heavyKgPerCbm, defaul
           <input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} onBlur={lookup} placeholder="0754 000 000" required />
         </label>
         <label className="block">
-          <span className="label">Customer name {known && <span className="normal-case text-emerald-700">· existing customer</span>}</span>
+          <span className="label">Customer name {known && <span className="normal-case text-emerald-700">· existing customer</span>}{specials.length > 0 && <span className="ml-1 rounded bg-saffron-soft px-1 normal-case text-amber-900">special rates</span>}</span>
           <input className="input" value={name} onChange={(e) => setName(e.target.value)} required />
         </label>
         <label className="block">
@@ -110,9 +113,13 @@ export function ReceiptForm({ branches, categories, rates, heavyKgPerCbm, defaul
                   <td className="num pt-3">
                     {p ? (
                       <>
-                        <div className="font-medium">{usd(p.charge)}</div>
+                        <div className="font-medium">
+                          {p.special && p.standardCharge != null && p.discount !== 0 && <span className="mr-1 text-xs font-normal text-slate-400 line-through">{usd(p.standardCharge)}</span>}
+                          {usd(p.charge)}
+                        </div>
                         <div className="text-xs text-slate-500">
                           {p.qty} {p.basis} × {usd(p.unit)}{p.heavy && <span className="ml-1 text-amber-700">heavy</span>}
+                          {p.special && <span className="ml-1 rounded bg-saffron-soft px-1 text-amber-900">special</span>}
                         </div>
                       </>
                     ) : <span className="text-xs text-red-600">no rate</span>}
@@ -137,7 +144,10 @@ export function ReceiptForm({ branches, categories, rates, heavyKgPerCbm, defaul
               <td className="num px-3 py-2">{totals.kg.toFixed(2)}</td>
               <td />
               <td className="num px-3 py-2">{totals.pk}</td>
-              <td className="num px-3 py-2 text-lg">{usd(total)}</td>
+              <td className="num px-3 py-2 text-lg">
+                {usd(total)}
+                {discount > 0 && <div className="text-xs font-normal text-amber-800">special rate saves {usd(discount)}</div>}
+              </td>
               <td />
             </tr>
           </tfoot>
