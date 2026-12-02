@@ -16,8 +16,16 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <nav className="flex gap-1 md:flex-col">
           <Link href="/admin" className="rounded-md px-3 py-2 text-sm text-slate-300 hover:bg-white/5 hover:text-white">Client companies</Link>
           <Link href="/admin/companies/new" className="rounded-md px-3 py-2 text-sm text-slate-300 hover:bg-white/5 hover:text-white">+ New company</Link>
-          {profile?.company.status === "active" && (
-            <Link href="/" className="rounded-md px-3 py-2 text-sm text-slate-300 hover:bg-white/5 hover:text-white">Open my company →</Link>
+          {profile ? (
+            profile.company.status === "active" ? (
+              <Link href="/" className="rounded-md px-3 py-2 text-sm text-slate-300 hover:bg-white/5 hover:text-white">Open {profile.company.name} →</Link>
+            ) : (
+              <Link href={`/admin/companies/${profile.company_id}`} className="rounded-md px-3 py-2 text-xs text-saffron hover:bg-white/5">
+                {profile.company.name} is {profile.company.status} — open to activate
+              </Link>
+            )
+          ) : (
+            <span className="px-3 py-2 text-xs text-slate-400">You are not a user of any company yet. Create one under “New company” and add yourself, or ask for help.</span>
           )}
         </nav>
         <div className="mt-3 hidden border-t border-white/10 px-3 pt-3 text-xs text-slate-400 md:mt-auto md:block">

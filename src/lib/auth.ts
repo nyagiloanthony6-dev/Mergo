@@ -29,6 +29,8 @@ export type Profile = {
 };
 
 const COMPANY_COLS = "id, name, heavy_kg_per_cbm, status, plan, paid_until, phone, email, address, tin, default_dial_code";
+const PLATFORM_COMPANY_COLS = "id, name, heavy_kg_per_cbm, status, plan, paid_until, phone, email, address, tin"; // up to 0003
+const BASE_COMPANY_COLS = "id, name, heavy_kg_per_cbm"; // 0001
 
 export const getUser = cache(async () => {
   const supabase = await createClient();
@@ -51,12 +53,22 @@ export const getProfile = cache(async (): Promise<Profile | null> => {
   const user = await getUser();
   if (!user) return null;
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("profiles")
-    .select(`id, company_id, full_name, role, branch_id, company:companies(${COMPANY_COLS})`)
-    .eq("id", user.id)
-    .maybeSingle();
-  return (data as unknown as Profile) ?? null;
+  const select = (cols: string) =>
+    supabase.from("profiles").select(`id, company_id, full_name, role, branch_id, company:companies(${cols})`).eq("id", user.id).maybeSingle();
+  // If the database is missing a newer migration, fall back to fewer columns instead of
+  // locking the user out. (Data access is still enforced by RLS in the database.)
+  let { data, error } = await select(COMPANY_COLS);
+  for (const cols of [PLATFORM_COMPANY_COLS, BASE_COMPANY_COLS]) {
+    if (!error) break;
+    console.error("[mergo] profile query failed (run pending migrations):", error.message);
+    ({ data, error } = await select(cols));
+  }
+  if (!data) return null;
+  const p = data as unknown as Profile;
+  if (!p.company) return null;
+  const defaults: Partial<Company> = { status: "active", plan: null, paid_until: null, phone: null, email: null, address: null, tin: null, default_dial_code: "255" };
+  p.company = Object.assign({}, defaults, p.company) as Company;
+  return p;
 });
 
 /** Signed-in staff of an ACTIVE company, or redirect to login / onboarding / status page. */
