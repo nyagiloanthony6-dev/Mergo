@@ -23,7 +23,7 @@ export function Nav() {
           <Link
             key={l.href}
             href={l.href}
-            className={`whitespace-nowrap rounded-md px-3 py-2 text-sm ${active ? "bg-brand-600 text-white" : "text-slate-200 hover:bg-white/10"}`}
+            className={`whitespace-nowrap rounded-md border-l-2 px-3 py-2 text-sm ${active ? "border-saffron bg-brand-600 font-medium text-white" : "border-transparent text-slate-300 hover:bg-white/5 hover:text-white"}`}
           >
             {l.label}
           </Link>

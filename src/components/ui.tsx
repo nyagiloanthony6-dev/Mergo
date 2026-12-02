@@ -6,7 +6,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="font-display text-xl font-bold tracking-tight text-ink md:text-2xl">{title}</h1>
         {subtitle && <div className="mt-1 text-sm text-slate-500">{subtitle}</div>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
@@ -32,7 +32,7 @@ const STATUS_COLORS: Record<string, string> = {
   received: "bg-slate-100 text-slate-700",
   partially_loaded: "bg-amber-100 text-amber-800",
   loaded: "bg-sky-100 text-sky-800",
-  stuffing: "bg-amber-100 text-amber-800",
+  stuffing: "bg-saffron-soft text-amber-900",
   stuffed: "bg-sky-100 text-sky-800",
   in_transit: "bg-indigo-100 text-indigo-800",
   arrived: "bg-violet-100 text-violet-800",
@@ -48,6 +48,7 @@ const STATUS_COLORS: Record<string, string> = {
   excess: "bg-amber-100 text-amber-800",
   pending: "bg-slate-100 text-slate-600",
   LCL: "bg-brand-100 text-brand-700",
+  // saffron for cargo waiting on action
   FCL: "bg-ink text-white",
 };
 
@@ -72,7 +73,7 @@ export function Stat({ label, value, href }: { label: string; value: ReactNode; 
   const body = (
     <div className="card p-4 transition hover:border-brand-500">
       <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</div>
-      <div className="mt-1 text-2xl font-semibold tabular-nums">{value}</div>
+      <div className="mt-1 font-display text-2xl font-bold tabular-nums text-ink">{value}</div>
     </div>
   );
   return href ? <Link href={href}>{body}</Link> : body;
@@ -93,7 +94,7 @@ export function Empty({ children }: { children: ReactNode }) {
 
 export function CapacityBar({ used, max, unit }: { used: number; max: number; unit: string }) {
   const pct = max > 0 ? (used / max) * 100 : 0;
-  const color = pct > 100 ? "bg-red-500" : pct > 90 ? "bg-amber-500" : "bg-brand-500";
+  const color = pct > 100 ? "bg-coral" : pct > 90 ? "bg-saffron" : "bg-brand-600";
   return (
     <div>
       <div className="mb-1 flex justify-between text-xs text-slate-600">

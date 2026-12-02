@@ -1,4 +1,4 @@
-import { APP_NAME } from "@/lib/format";
+import { Logo } from "@/components/Logo";
 import { flashParams, type SP } from "@/lib/flash";
 import { Flash } from "@/components/ui";
 import { signIn, signUp } from "./actions";
@@ -9,8 +9,8 @@ export default async function LoginPage({ searchParams }: { searchParams: SP }) 
   return (
     <main className="flex min-h-screen items-center justify-center p-4">
       <div className="w-full max-w-sm">
-        <div className="mb-6 text-center">
-          <div className="text-2xl font-semibold tracking-tight">{APP_NAME}</div>
+        <div className="mb-6 flex flex-col items-center gap-2">
+          <Logo />
           <div className="text-sm text-slate-500">LCL consolidation &amp; FCL shipping</div>
         </div>
         <Flash error={error} ok={ok} />

@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
-import { APP_NAME, date, num, STATUS_LABEL } from "@/lib/format";
+import { date, num, STATUS_LABEL } from "@/lib/format";
+import { Logo } from "@/components/Logo";
 import type { SP } from "@/lib/flash";
 
 const STEPS = ["received", "loaded", "in_transit", "arrived", "under_customs", "cleared", "offloaded", "released", "delivered"];
@@ -19,7 +20,8 @@ export default async function Track({ searchParams }: { searchParams: SP }) {
 
   return (
     <main className="mx-auto max-w-lg p-4 py-12">
-      <h1 className="mb-1 text-2xl font-semibold">Track your cargo</h1>
+      <div className="mb-8"><Logo /></div>
+      <h1 className="mb-1 font-display text-2xl font-bold text-ink">Track your cargo</h1>
       <p className="mb-6 text-sm text-slate-500">Enter your receipt number and the phone number used when your goods were received.</p>
       <form className="card mb-6 space-y-3 p-4">
         <input name="receipt" defaultValue={receipt} placeholder="Receipt number e.g. GZ-2600123" className="input font-mono uppercase" required />
@@ -46,7 +48,7 @@ export default async function Track({ searchParams }: { searchParams: SP }) {
           </ol>
         </div>
       )}
-      <p className="mt-8 text-center text-xs text-slate-400">{APP_NAME}</p>
+      <p className="mt-8 text-center font-wordmark text-xs text-slate-400">serengeti<span className="text-saffron">/</span>labs · Better systems for better business.</p>
     </main>
   );
 }

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { flashParams, fail, str, type SP } from "@/lib/flash";
 import { Flash } from "@/components/ui";
+import { Logo } from "@/components/Logo";
 
 async function createCompany(fd: FormData) {
   "use server";
@@ -25,8 +26,9 @@ export default async function Onboarding({ searchParams }: { searchParams: SP })
   return (
     <main className="flex min-h-screen items-center justify-center p-4">
       <form action={createCompany} className="card w-full max-w-md space-y-4 p-6">
+        <Logo />
         <div>
-          <h1 className="text-xl font-semibold">Set up your company</h1>
+          <h1 className="font-display text-lg font-bold text-ink">Set up your company</h1>
           <p className="text-sm text-slate-500">You will be the admin. Staff accounts are added later under Settings.</p>
         </div>
         <Flash error={error} />
