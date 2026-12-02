@@ -18,6 +18,7 @@ export async function updateCompany(fd: FormData) {
       email: optStr(fd, "email"),
       address: optStr(fd, "address"),
       tin: optStr(fd, "tin"),
+      default_dial_code: str(fd, "default_dial_code") || "255",
     })
     .eq("id", me.company_id);
   if (error) fail(P, error);

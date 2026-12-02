@@ -2,6 +2,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { pickRate, pickSpecial, priceWithSpecial, type Rate, type SpecialRate } from "@/lib/pricing";
 import { usd } from "@/lib/format";
+import { COUNTRIES, formatPhone, normalizePhone } from "@/lib/phone";
 import { createReceipt, findCustomerByPhone } from "../actions";
 
 type Opt = { id: string; name: string };
@@ -10,11 +11,12 @@ type Row = { key: number; item_name: string; hs_code: string; category_id: strin
 
 const blank = (key: number, category_id = ""): Row => ({ key, item_name: "", hs_code: "", category_id, cbm: "", weight_kg: "", pieces: "", packages: "1" });
 
-export function ReceiptForm({ branches, categories, rates, heavyKgPerCbm, defaultBranch }: {
-  branches: Branch[]; categories: Opt[]; rates: Rate[]; heavyKgPerCbm: number; defaultBranch?: string;
+export function ReceiptForm({ branches, categories, rates, heavyKgPerCbm, defaultBranch, defaultDial }: {
+  branches: Branch[]; categories: Opt[]; rates: Rate[]; heavyKgPerCbm: number; defaultBranch?: string; defaultDial: string;
 }) {
   const [branchId, setBranchId] = useState(defaultBranch ?? branches[0]?.id ?? "");
   const [phone, setPhone] = useState("");
+  const [dial, setDial] = useState(defaultDial);
   const [name, setName] = useState("");
   const [known, setKnown] = useState<string | null>(null);
   const [specials, setSpecials] = useState<SpecialRate[]>([]);
@@ -39,7 +41,7 @@ export function ReceiptForm({ branches, categories, rates, heavyKgPerCbm, defaul
 
   async function lookup() {
     if (phone.replace(/\D/g, "").length < 9) return;
-    const c = await findCustomerByPhone(phone);
+    const c = await findCustomerByPhone(phone, dial);
     if (c) { setName(c.name); setKnown(c.name); setSpecials(c.specials); } else { setKnown(null); setSpecials([]); }
   }
 
@@ -49,7 +51,7 @@ export function ReceiptForm({ branches, categories, rates, heavyKgPerCbm, defaul
     if (missing >= 0) return setError(`Item ${missing + 1}: no rate for this category at the selected branch. Add it in Settings.`);
     start(async () => {
       const res = await createReceipt({
-        branch_id: branchId, customer_name: name, customer_phone: phone, notes,
+        branch_id: branchId, customer_name: name, customer_phone: phone, customer_dial: dial, notes,
         items: rows.map((r) => ({
           item_name: r.item_name.trim(), hs_code: r.hs_code.trim(), category_id: r.category_id,
           cbm: +r.cbm || 0, weight_kg: +r.weight_kg || 0, pieces: +r.pieces || 0, packages: +r.packages || 0,
@@ -72,7 +74,13 @@ export function ReceiptForm({ branches, categories, rates, heavyKgPerCbm, defaul
         </label>
         <label className="block">
           <span className="label">Customer phone</span>
-          <input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} onBlur={lookup} placeholder="0754 000 000" required />
+          <div className="flex gap-1">
+            <select className="input w-28 shrink-0 px-2" value={dial} onChange={(e) => { setDial(e.target.value); setKnown(null); setSpecials([]); }} aria-label="Country code">
+              {COUNTRIES.map((c) => <option key={c.iso} value={c.dial}>{c.iso} +{c.dial}</option>)}
+            </select>
+            <input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} onBlur={lookup} placeholder="0754 000 000" required inputMode="tel" />
+          </div>
+          {phone.replace(/\D/g, "").length >= 6 && <span className="mt-1 block text-xs text-slate-500">Saved as {formatPhone(normalizePhone(phone, dial))}</span>}
         </label>
         <label className="block">
           <span className="label">Customer name {known && <span className="normal-case text-emerald-700">· existing customer</span>}{specials.length > 0 && <span className="ml-1 rounded bg-saffron-soft px-1 normal-case text-amber-900">special rates</span>}</span>

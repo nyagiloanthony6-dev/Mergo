@@ -5,6 +5,7 @@ import { flashParams, type SP } from "@/lib/flash";
 import { tzs, usd } from "@/lib/format";
 import { Field, Flash, PageHeader } from "@/components/ui";
 import { recordPayment } from "../actions";
+import { formatPhone } from "@/lib/phone";
 
 export default async function NewPayment({ searchParams }: { searchParams: SP }) {
   const me = await requireProfile();
@@ -26,11 +27,11 @@ export default async function NewPayment({ searchParams }: { searchParams: SP })
   let target: { label: string; customer: string; charge: number; paid: number; balance: number } | null = null;
   if (receiptId) {
     const { data: r } = await supabase.from("v_receipt_summary").select("*").eq("id", receiptId).maybeSingle();
-    if (r) target = { label: `LCL receipt ${r.receipt_no}`, customer: `${r.customer_name} · ${r.customer_phone}`, charge: +r.total_charge_usd, paid: +r.paid_usd, balance: +r.balance_usd };
+    if (r) target = { label: `LCL receipt ${r.receipt_no}`, customer: `${r.customer_name} · ${formatPhone(r.customer_phone)}`, charge: +r.total_charge_usd, paid: +r.paid_usd, balance: +r.balance_usd };
   } else if (containerId) {
     const { data: c } = await supabase.from("v_container_summary").select("container_no, fcl_customer_name, fcl_customer_phone").eq("id", containerId).maybeSingle();
     const { data: b } = await supabase.from("v_fcl_balance").select("*").eq("container_id", containerId).maybeSingle();
-    if (c && b) target = { label: `FCL container ${c.container_no}`, customer: `${c.fcl_customer_name} · ${c.fcl_customer_phone}`, charge: +b.charge_usd, paid: +b.paid_usd, balance: +b.balance_usd };
+    if (c && b) target = { label: `FCL container ${c.container_no}`, customer: `${c.fcl_customer_name} · ${formatPhone(c.fcl_customer_phone)}`, charge: +b.charge_usd, paid: +b.paid_usd, balance: +b.balance_usd };
   }
   const defaultSide = me.branch_id ? "origin" : "destination";
 

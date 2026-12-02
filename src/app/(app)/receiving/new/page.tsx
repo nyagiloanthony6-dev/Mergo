@@ -34,6 +34,7 @@ export default async function NewReceipt() {
         rates={(rates ?? []) as Rate[]}
         heavyKgPerCbm={Number(me.company.heavy_kg_per_cbm)}
         defaultBranch={me.branch_id ?? undefined}
+        defaultDial={me.company.default_dial_code ?? "255"}
       />
     </div>
   );

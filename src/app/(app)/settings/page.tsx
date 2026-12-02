@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { flashParams, type SP } from "@/lib/flash";
 import { date, dateTime, num, tzs, usd } from "@/lib/format";
 import { Card, Empty, Field, Flash, PageHeader } from "@/components/ui";
+import { COUNTRIES } from "@/lib/phone";
 import { addBranch, addCategory, addFx, addRate, addStaff, toggleBranch, updateCompany, updateStaff } from "./actions";
 
 const ROLES = ["admin", "origin", "documentation", "warehouse", "finance"];
@@ -50,6 +51,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: SP 
             <input name="heavy_kg_per_cbm" type="number" step="1" min="1" defaultValue={me.company.heavy_kg_per_cbm} className="input" required />
           </Field>
           <Field label="TIN"><input name="tin" defaultValue={me.company.tin ?? ""} className="input" /></Field>
+          <Field label="Default phone country">
+            <select name="default_dial_code" defaultValue={me.company.default_dial_code ?? "255"} className="input">
+              {COUNTRIES.map((c) => <option key={c.iso} value={c.dial}>{c.name} (+{c.dial})</option>)}
+            </select>
+          </Field>
           <Field label="Phone"><input name="phone" defaultValue={me.company.phone ?? ""} className="input" /></Field>
           <Field label="Email"><input name="email" type="email" defaultValue={me.company.email ?? ""} className="input" /></Field>
           <Field label="Address"><input name="address" defaultValue={me.company.address ?? ""} className="input" /></Field>

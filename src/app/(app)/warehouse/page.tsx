@@ -5,6 +5,7 @@ import { flashParams, safeQ, type SP } from "@/lib/flash";
 import { date, dateTime, num, usd } from "@/lib/format";
 import { Badge, Card, Empty, Flash, PageHeader } from "@/components/ui";
 import { markDelivered, releaseReceipt } from "./actions";
+import { formatPhone, phoneSearchDigits } from "@/lib/phone";
 
 export default async function Warehouse({ searchParams }: { searchParams: SP }) {
   const me = await requireProfile();
@@ -13,7 +14,7 @@ export default async function Warehouse({ searchParams }: { searchParams: SP }) 
   const supabase = await createClient();
 
   let ready = supabase.from("v_receipt_summary").select("*").eq("stage", "offloaded").order("received_at").limit(300);
-  if (q) ready = ready.or(`receipt_no.ilike.%${q}%,customer_name.ilike.%${q}%,customer_phone.ilike.%${q.replace(/\D/g, "") || q}%`);
+  if (q) ready = ready.or(`receipt_no.ilike.%${q}%,customer_name.ilike.%${q}%,customer_phone.ilike.%${phoneSearchDigits(q) || q}%`);
 
   const [{ data: inbound }, { data: readyRows }, { data: outForDelivery }] = await Promise.all([
     supabase.from("v_container_summary").select("*").in("status", ["in_transit", "arrived", "under_customs", "cleared"]).order("arrived_at", { nullsFirst: false }),
@@ -68,7 +69,7 @@ export default async function Warehouse({ searchParams }: { searchParams: SP }) 
                 return (
                   <tr key={r.id}>
                     <td><Link href={`/receiving/${r.id}`} className="font-mono text-brand-600 hover:underline">{r.receipt_no}</Link></td>
-                    <td>{r.customer_name}<div className="text-xs text-slate-500">{r.customer_phone}</div></td>
+                    <td>{r.customer_name}<div className="text-xs text-slate-500">{formatPhone(r.customer_phone)}</div></td>
                     <td className="num">{r.total_packages}</td>
                     <td className="num">{num(r.total_cbm, 3)}</td>
                     <td className={`num ${owes ? "font-semibold text-red-700" : "text-emerald-700"}`}>
@@ -102,7 +103,7 @@ export default async function Warehouse({ searchParams }: { searchParams: SP }) 
               <tr key={o.id}>
                 <td><Link href={`/print/release/${o.id}`} target="_blank" className="font-mono text-brand-600 hover:underline">{o.release_no}</Link></td>
                 <td className="font-mono">{o.receipt?.receipt_no}</td>
-                <td>{o.receipt?.customer?.name}<div className="text-xs text-slate-500">{o.receipt?.customer?.phone}</div></td>
+                <td>{o.receipt?.customer?.name}<div className="text-xs text-slate-500">{formatPhone(o.receipt?.customer?.phone)}</div></td>
                 <td>{o.delivery_address ?? "—"}</td>
                 <td>{dateTime(o.released_at)}</td>
                 <td>

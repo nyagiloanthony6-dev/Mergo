@@ -25,7 +25,7 @@ export default async function Track({ searchParams }: { searchParams: SP }) {
       <p className="mb-6 text-sm text-slate-500">Enter your receipt number and the phone number used when your goods were received.</p>
       <form className="card mb-6 space-y-3 p-4">
         <input name="receipt" defaultValue={receipt} placeholder="Receipt number e.g. GZ-2600123" className="input font-mono uppercase" required />
-        <input name="phone" defaultValue={phone} placeholder="Phone number" className="input" required />
+        <input name="phone" defaultValue={phone} placeholder="Phone number, e.g. 0754 000 111 or +254 712 345 678" className="input" required inputMode="tel" />
         <button className="btn w-full">Track</button>
       </form>
       {receipt && phone && !result && <div className="card p-4 text-sm text-red-700">No shipment found. Check the receipt number and phone.</div>}

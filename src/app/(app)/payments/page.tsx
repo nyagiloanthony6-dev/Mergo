@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { flashParams, type SP } from "@/lib/flash";
 import { date, num, tzs, usd } from "@/lib/format";
 import { Empty, Flash, PageHeader, Stat } from "@/components/ui";
+import { formatPhone } from "@/lib/phone";
 
 export default async function Payments({ searchParams }: { searchParams: SP }) {
   const { error, ok, params } = await flashParams(searchParams);
@@ -41,7 +42,7 @@ export default async function Payments({ searchParams }: { searchParams: SP }) {
               <tr key={p.id}>
                 <td className="font-mono">{p.payment_no}</td>
                 <td>{date(p.paid_at)}</td>
-                <td>{p.customer?.name}<div className="text-xs text-slate-500">{p.customer?.phone}</div></td>
+                <td>{p.customer?.name}<div className="text-xs text-slate-500">{formatPhone(p.customer?.phone)}</div></td>
                 <td>
                   {p.receipt ? <Link href={`/receiving/${p.receipt.id}`} className="font-mono text-brand-600 hover:underline">{p.receipt.receipt_no}</Link>
                     : p.container ? <Link href={`/containers/${p.container.id}`} className="font-mono text-brand-600 hover:underline">{p.container.container_no}</Link> : "—"}

@@ -6,6 +6,7 @@ import { date, dateTime, num, STATUS_FLOW, STATUS_LABEL, usd } from "@/lib/forma
 import { Badge, CapacityBar, Card, Empty, Field, Flash, PageHeader } from "@/components/ui";
 import { Documents } from "@/components/Documents";
 import { addFclItem, deleteFclItem, loadItems, setStatus, unloadItem, updateContainer } from "../actions";
+import { formatPhone } from "@/lib/phone";
 
 export default async function ContainerDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
   const { id } = await params;
@@ -50,7 +51,7 @@ export default async function ContainerDetail({ params, searchParams }: { params
           <span className="flex flex-wrap items-center gap-2">
             <Badge value={c.mode} label={c.mode} /> {c.type_name} · from {c.branch_name} ·
             BL {c.bl_no ? <Link href={`/bls/${c.bl_id}`} className="font-mono text-brand-600 hover:underline">{c.bl_no}</Link> : <span className="text-amber-700">not assigned</span>}
-            {c.mode === "FCL" && <> · {c.fcl_customer_name} ({c.fcl_customer_phone})</>}
+            {c.mode === "FCL" && <> · {c.fcl_customer_name} ({formatPhone(c.fcl_customer_phone)})</>}
           </span>
         }
         actions={

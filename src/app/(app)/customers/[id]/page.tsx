@@ -6,6 +6,7 @@ import { flashParams, type SP } from "@/lib/flash";
 import { addSpecialRate, endSpecialRate } from "../actions";
 import { date, num, usd } from "@/lib/format";
 import { Badge, Card, Empty, Field, Flash, PageHeader, Stat } from "@/components/ui";
+import { formatPhone } from "@/lib/phone";
 
 export default async function CustomerDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
   const { id } = await params;
@@ -37,7 +38,7 @@ export default async function CustomerDetail({ params, searchParams }: { params:
 
   return (
     <div className="max-w-6xl space-y-6">
-      <PageHeader title={c.name} subtitle={<span className="font-mono">{c.phone}</span>} />
+      <PageHeader title={c.name} subtitle={<span className="font-mono">{formatPhone(c.phone)}</span>} />
       <Flash error={error} ok={ok} />
       <div className="grid gap-4 sm:grid-cols-5">
         <Stat label="LCL receipts" value={receipts?.length ?? 0} />

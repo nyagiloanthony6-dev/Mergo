@@ -3,6 +3,7 @@ import { requireProfile } from "@/lib/auth";
 import { CompanyContact } from "../../PackingList";
 import { createClient } from "@/lib/supabase/server";
 import { dateTime, num } from "@/lib/format";
+import { formatPhone } from "@/lib/phone";
 
 export default async function ReleasePrint({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -21,7 +22,7 @@ export default async function ReleasePrint({ params }: { params: Promise<{ id: s
         <div className="text-right"><div className="text-lg font-bold">RELEASE ORDER</div><div className="font-mono text-base">{ro.release_no}</div><div className="text-slate-500">{dateTime(ro.released_at)}</div></div>
       </div>
       <div className="mb-4 grid grid-cols-2 gap-2">
-        <div><span className="text-slate-500">Customer:</span> <b>{r?.customer_name}</b> · {r?.customer_phone}</div>
+        <div><span className="text-slate-500">Customer:</span> <b>{r?.customer_name}</b> · {formatPhone(r?.customer_phone)}</div>
         <div><span className="text-slate-500">Receipt:</span> <span className="font-mono">{r?.receipt_no}</span></div>
         <div><span className="text-slate-500">Method:</span> {ro.delivery_method === "delivery" ? "Delivery" : "Customer collection"}</div>
         <div><span className="text-slate-500">{ro.delivery_method === "delivery" ? "Driver" : "Collected by"}:</span> {ro.collected_by ?? "—"}</div>

@@ -2,6 +2,7 @@ import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { flashParams, type SP } from "@/lib/flash";
 import { Field, Flash, PageHeader } from "@/components/ui";
+import { PhoneField } from "@/components/PhoneField";
 import { createContainer } from "../actions";
 
 export default async function NewContainer({ searchParams }: { searchParams: SP }) {
@@ -38,7 +39,7 @@ export default async function NewContainer({ searchParams }: { searchParams: SP 
         <Field label="Seal number (can be added later)"><input name="seal_no" className="input" /></Field>
         {mode === "FCL" && (
           <>
-            <Field label="Customer phone"><input name="customer_phone" className="input" required placeholder="0754 000 000" /></Field>
+            <PhoneField name="customer_phone" label="Customer phone" defaultDial={me.company.default_dial_code ?? "255"} required />
             <Field label="Customer name"><input name="customer_name" className="input" required /></Field>
             <Field label="Goods description" className="sm:col-span-2"><input name="fcl_goods_description" className="input" placeholder="e.g. Household furniture" /></Field>
             <Field label="Freight charge (USD)"><input name="fcl_freight_usd" type="number" step="0.01" min="0" className="input" /></Field>

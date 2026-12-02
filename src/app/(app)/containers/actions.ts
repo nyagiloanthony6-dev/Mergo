@@ -19,7 +19,7 @@ export async function createContainer(fd: FormData) {
   let fcl_customer_id: string | null = null;
   if (mode === "FCL") {
     try {
-      fcl_customer_id = await upsertCustomer(str(fd, "customer_name"), str(fd, "customer_phone"));
+      fcl_customer_id = await upsertCustomer(str(fd, "customer_name"), str(fd, "customer_phone"), str(fd, "customer_phone_cc") || "255");
     } catch (e) {
       fail("/containers/new", e);
     }

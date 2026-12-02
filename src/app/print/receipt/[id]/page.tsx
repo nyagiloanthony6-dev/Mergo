@@ -3,6 +3,7 @@ import { requireProfile } from "@/lib/auth";
 import { CompanyContact } from "../../PackingList";
 import { createClient } from "@/lib/supabase/server";
 import { dateTime, num, usd } from "@/lib/format";
+import { formatPhone } from "@/lib/phone";
 
 export default async function ReceiptPrint({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -17,7 +18,7 @@ export default async function ReceiptPrint({ params }: { params: Promise<{ id: s
         <div><div className="text-lg font-bold">{me.company.name}</div><CompanyContact company={me.company} /><div className="text-slate-500">{r.branch_name} warehouse</div></div>
         <div className="text-right"><div className="text-lg font-bold">GOODS RECEIPT</div><div className="font-mono text-base">{r.receipt_no}</div><div className="text-slate-500">{dateTime(r.received_at)}</div></div>
       </div>
-      <div className="mb-4"><span className="text-slate-500">Customer:</span> <b>{r.customer_name}</b> · {r.customer_phone}</div>
+      <div className="mb-4"><span className="text-slate-500">Customer:</span> <b>{r.customer_name}</b> · {formatPhone(r.customer_phone)}</div>
       <table className="mb-4 w-full border-collapse [&_td]:border-b [&_td]:border-slate-200 [&_td]:py-1 [&_th]:border-b-2 [&_th]:border-slate-400 [&_th]:py-1 [&_th]:text-left">
         <thead><tr><th>Item</th><th className="text-right">Pkgs</th><th className="text-right">CBM</th><th className="text-right">KG</th><th>Charged by</th><th className="text-right">Amount</th></tr></thead>
         <tbody>

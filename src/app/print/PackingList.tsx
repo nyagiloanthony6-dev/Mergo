@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { date, num } from "@/lib/format";
+import { formatPhone } from "@/lib/phone";
 
 type Line = { customer: string; phone: string; ref: string; description: string; hs: string | null; packages: number; pieces: number; cbm: number; kg: number };
 
@@ -31,7 +32,7 @@ export function PackingTable({ lines }: { lines: Line[] }) {
       <tbody>
         {lines.map((l, i) => (
           <tr key={i}>
-            <td>{i + 1}</td><td>{l.customer}</td><td>{l.phone}</td><td className="font-mono">{l.ref}</td><td>{l.description}</td><td>{l.hs ?? ""}</td>
+            <td>{i + 1}</td><td>{l.customer}</td><td>{formatPhone(l.phone)}</td><td className="font-mono">{l.ref}</td><td>{l.description}</td><td>{l.hs ?? ""}</td>
             <td className="text-right tabular-nums">{l.packages}</td><td className="text-right tabular-nums">{l.pieces || ""}</td>
             <td className="text-right tabular-nums">{num(l.cbm, 3)}</td><td className="text-right tabular-nums">{num(l.kg)}</td>
           </tr>

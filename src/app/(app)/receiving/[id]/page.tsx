@@ -6,6 +6,7 @@ import { date, dateTime, num, tzs, usd } from "@/lib/format";
 import { Badge, Card, Field, Flash, PageHeader } from "@/components/ui";
 import { addItem, deleteItem, repriceReceipt } from "../actions";
 import { requireProfile } from "@/lib/auth";
+import { formatPhone } from "@/lib/phone";
 
 export default async function ReceiptDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
   const { id } = await params;
@@ -30,7 +31,7 @@ export default async function ReceiptDetail({ params, searchParams }: { params: 
     <div className="max-w-6xl space-y-6">
       <PageHeader
         title={`Receipt ${r.receipt_no}`}
-        subtitle={<>{r.customer_name} · {r.customer_phone} · {r.branch_name} · {dateTime(r.received_at)}</>}
+        subtitle={<>{r.customer_name} · {formatPhone(r.customer_phone)} · {r.branch_name} · {dateTime(r.received_at)}</>}
         actions={
           <>
             <Link href={`/print/receipt/${r.id}`} target="_blank" className="btn-secondary">Print receipt</Link>

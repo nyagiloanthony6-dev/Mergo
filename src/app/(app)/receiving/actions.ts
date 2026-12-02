@@ -3,23 +3,24 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { errMsg, normalizePhone } from "@/lib/format";
+import { errMsg } from "@/lib/format";
+import { normalizePhone } from "@/lib/phone";
 import { fail, str } from "@/lib/flash";
 
-export async function findCustomerByPhone(phone: string) {
+export async function findCustomerByPhone(phone: string, dial: string) {
   await requireProfile();
   const supabase = await createClient();
-  const { data } = await supabase.from("customers").select("id, name, phone").eq("phone", normalizePhone(phone)).maybeSingle();
+  const { data } = await supabase.from("customers").select("id, name, phone").eq("phone", normalizePhone(phone, dial)).maybeSingle();
   if (!data) return null;
   const { data: specials } = await supabase.from("customer_rates").select("*").eq("customer_id", data.id).eq("active", true);
   return { ...data, specials: (specials ?? []) as import("@/lib/pricing").SpecialRate[] };
 }
 
 /** Find or create a customer by phone; updates the name if it changed. */
-export async function upsertCustomer(name: string, phoneRaw: string) {
+export async function upsertCustomer(name: string, phoneRaw: string, dial: string) {
   const supabase = await createClient();
-  const phone = normalizePhone(phoneRaw);
-  if (phone.length < 9) throw new Error("Enter a valid phone number");
+  const phone = normalizePhone(phoneRaw, dial);
+  if (phone.length - dial.length < 6 || phone.length > 15) throw new Error("Enter a valid phone number");
   const { data: existing } = await supabase.from("customers").select("id, name").eq("phone", phone).maybeSingle();
   if (existing) {
     if (name && existing.name !== name) await supabase.from("customers").update({ name }).eq("id", existing.id);
@@ -45,6 +46,7 @@ export async function createReceipt(input: {
   branch_id: string;
   customer_name: string;
   customer_phone: string;
+  customer_dial: string;
   notes?: string;
   items: ReceiptItemInput[];
 }): Promise<{ error: string } | void> {
@@ -57,7 +59,7 @@ export async function createReceipt(input: {
       if (!it.item_name || !it.category_id) throw new Error("Every item needs a name and category");
       if (it.cbm <= 0 && it.weight_kg <= 0 && it.pieces <= 0) throw new Error(`Enter CBM, weight or pieces for "${it.item_name}"`);
     }
-    const customer_id = await upsertCustomer(input.customer_name.trim(), input.customer_phone);
+    const customer_id = await upsertCustomer(input.customer_name.trim(), input.customer_phone, input.customer_dial);
     const { data: receipt, error } = await supabase
       .from("lcl_receipts")
       .insert({ branch_id: input.branch_id, customer_id, notes: input.notes || null })

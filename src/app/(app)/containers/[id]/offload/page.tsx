@@ -5,6 +5,7 @@ import { flashParams, type SP } from "@/lib/flash";
 import { num } from "@/lib/format";
 import { Badge, Flash, PageHeader } from "@/components/ui";
 import { saveTally } from "../../actions";
+import { formatPhone } from "@/lib/phone";
 
 const STATUSES = ["pending", "ok", "short", "damaged", "excess"];
 
@@ -40,7 +41,7 @@ export default async function OffloadTally({ params, searchParams }: { params: P
             {items?.map((i) => (
               <tr key={i.id}>
                 <td className="font-mono">{i.receipt?.receipt_no}<input type="hidden" name="item_id" value={i.id} /></td>
-                <td>{i.receipt?.customer?.name}<div className="text-xs text-slate-500">{i.receipt?.customer?.phone}</div></td>
+                <td>{i.receipt?.customer?.name}<div className="text-xs text-slate-500">{formatPhone(i.receipt?.customer?.phone)}</div></td>
                 <td>{i.item_name}</td>
                 <td className="num font-medium">{i.packages}</td>
                 <td className="num">{num(i.cbm, 3)}</td>

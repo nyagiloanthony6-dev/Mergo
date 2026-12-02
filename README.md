@@ -66,6 +66,15 @@ select id from auth.users where email = 'your-email@example.com';
 ```
 Sign in again and you'll land on **/admin**. If you also run your own cargo company in Mergo, create it in /admin and add yourself as a user. The sidebar then shows both the platform console and your company.
 
+## Phone numbers & country codes
+
+Customers can be from Tanzania or neighbouring countries (Kenya, Uganda, Rwanda, Burundi, DRC, Zambia, Malawi, Mozambique …) as well as origin countries (China, India, UAE, Turkey …).
+
+- Receiving and FCL booking have a **country code picker** next to the phone number. It defaults to the company's **Default phone country** (Settings).
+- Staff can type `0712 345 678` (uses the picked code), `+254 712 345 678` or `00254…` (the typed code wins).
+- Numbers are stored as full international digits (`254712345678`) and shown as `+254 712 345 678` everywhere, including printed documents.
+- Search finds customers with or without the leading 0. Public tracking accepts the local or the international form.
+
 ## Customer special rates (discounts)
 
 A customer can have negotiated rates, e.g. standard General goods = $500/CBM but customer X pays $400/CBM.
@@ -77,7 +86,7 @@ A customer can have negotiated rates, e.g. standard General goods = $500/CBM but
 
 ## Setup
 
-1. **Create a Supabase project.** In the SQL editor, run the files in `supabase/migrations/` in order (`0001` → `0004`).
+1. **Create a Supabase project.** In the SQL editor, run the files in `supabase/migrations/` in order (`0001` → `0005`).
    (Or use the CLI: `supabase link` then `supabase db push`.)
 2. In **Authentication → Providers**, keep Email enabled. While testing, you can turn off "Confirm email".
 3. Copy `.env.example` to `.env.local` and fill in the URL, anon key and service-role key. The service-role key is only used by admins to create staff accounts.

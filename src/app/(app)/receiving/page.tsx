@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { flashParams, safeQ, type SP } from "@/lib/flash";
 import { date, num, STATUS_LABEL, usd } from "@/lib/format";
 import { Badge, Empty, Flash, PageHeader } from "@/components/ui";
+import { formatPhone, phoneSearchDigits } from "@/lib/phone";
 
 const STAGES = ["received", "partially_loaded", "loaded", "in_transit", "arrived", "under_customs", "cleared", "offloaded", "released", "delivered"];
 
@@ -14,7 +15,7 @@ export default async function ReceivingList({ searchParams }: { searchParams: SP
   const supabase = await createClient();
 
   let query = supabase.from("v_receipt_summary").select("*").order("received_at", { ascending: false }).limit(200);
-  if (q) { const s = safeQ(q); query = query.or(`receipt_no.ilike.%${s}%,customer_name.ilike.%${s}%,customer_phone.ilike.%${s.replace(/\D/g, "") || s}%`); }
+  if (q) { const s = safeQ(q); query = query.or(`receipt_no.ilike.%${s}%,customer_name.ilike.%${s}%,customer_phone.ilike.%${phoneSearchDigits(s) || s}%`); }
   if (stage) query = query.eq("stage", stage);
   if (branch) query = query.eq("branch_id", branch);
   const [{ data: rows }, { data: branches }] = await Promise.all([query, supabase.from("branches").select("id, code").order("code")]);
@@ -45,7 +46,7 @@ export default async function ReceivingList({ searchParams }: { searchParams: SP
               <tr key={r.id} className="hover:bg-slate-50">
                 <td><Link href={`/receiving/${r.id}`} className="font-mono font-medium text-brand-600 hover:underline">{r.receipt_no}</Link></td>
                 <td>{date(r.received_at)}</td>
-                <td>{r.customer_name}<div className="text-xs text-slate-500">{r.customer_phone}</div></td>
+                <td>{r.customer_name}<div className="text-xs text-slate-500">{formatPhone(r.customer_phone)}</div></td>
                 <td className="font-mono">{r.branch_code}</td>
                 <td className="num">{r.total_packages}</td>
                 <td className="num">{num(r.total_cbm, 3)}</td>

@@ -19,15 +19,6 @@ export const dateTime = (d: string | null | undefined) =>
       })
     : "—";
 
-/** Normalise Tanzanian phone numbers to 2557XXXXXXXX; others are kept as digits. */
-export function normalizePhone(raw: string) {
-  const d = raw.replace(/\D/g, "");
-  if (d.startsWith("255") && d.length === 12) return d;
-  if (d.startsWith("0") && d.length === 10) return "255" + d.slice(1);
-  if (d.length === 9) return "255" + d;
-  return d;
-}
-
 export const CONTAINER_STATUSES = [
   "stuffing", "stuffed", "in_transit", "arrived", "under_customs",
   "cleared", "offloaded", "delivered", "empty_returned",

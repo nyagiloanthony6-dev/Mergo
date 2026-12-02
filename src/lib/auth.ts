@@ -16,6 +16,7 @@ export type Company = {
   email: string | null;
   address: string | null;
   tin: string | null;
+  default_dial_code: string;
 };
 
 export type Profile = {
@@ -27,7 +28,7 @@ export type Profile = {
   company: Company;
 };
 
-const COMPANY_COLS = "id, name, heavy_kg_per_cbm, status, plan, paid_until, phone, email, address, tin";
+const COMPANY_COLS = "id, name, heavy_kg_per_cbm, status, plan, paid_until, phone, email, address, tin, default_dial_code";
 
 export const getUser = cache(async () => {
   const supabase = await createClient();
