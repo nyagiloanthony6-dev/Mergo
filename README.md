@@ -66,6 +66,23 @@ select id from auth.users where email = 'your-email@example.com';
 ```
 Sign in again and you'll land on **/admin**. If you also run your own cargo company in Mergo, create it in /admin and add yourself as a user. The sidebar then shows both the platform console and your company.
 
+## Export workflow (master BL)
+
+Open **Export shipments** and create a shipment (master BL; use the booking number until the line issues the BL). The BL page walks through:
+
+| Step | What happens |
+|---|---|
+| **Booking** | Shipping line, booking no./date, vessel/voyage, POL/POD, ETD/ETA, SI and CY/VGM cut-offs, containers booked, freight terms, release type. *Confirm booking* needs a booking no. and line |
+| **Containers** | Add any number of stuffed containers (LCL and FCL) to one master BL. Per container: gate-in, loaded-on-vessel, VGM |
+| **Gated in** | All containers must be sealed (stuffed + seal no.). Stamps gate-in on each |
+| **On board** | Shipped-on-board date; stamps loaded-on-vessel. Containers can no longer be added or removed |
+| **Sailed** | ATD; every container moves to *In transit* together |
+| **Export charges** | Ocean freight, THC, BL fee, seal, VGM, trucking, telex fee… per BL or per container, any currency with FX to USD, vendor, invoice no., paid/unpaid. Shows **margin** = revenue − costs |
+| **BL release** | Telex release (date), original BL (courier, tracking, dispatched, received in Dar) or seaway bill. Uploading a BL draft, BL copy or telex release fills the dates |
+| **Documents** | Checklist: booking confirmation, BL draft, BL copy, telex/OBL, signed packing list, CoO, export declaration, VGM, charge invoices, plus **a commercial invoice per consignee** (each LCL receipt and FCL container). The combined packing list is generated |
+| **Send to Dar** | Allowed when containers are on board, the BL copy is attached and every consignee has an invoice (admins can override) |
+| **Pre-arrival (Dar)** | The Dar team sees shipments on the water by ETA with document status, records the PAD/TANCIS reference and marks arrival (containers → *Arrived*) |
+
 ## Phone numbers & country codes
 
 Customers can be from Tanzania or neighbouring countries (Kenya, Uganda, Rwanda, Burundi, DRC, Zambia, Malawi, Mozambique …) as well as origin countries (China, India, UAE, Turkey …).
@@ -86,7 +103,7 @@ A customer can have negotiated rates, e.g. standard General goods = $500/CBM but
 
 ## Setup
 
-1. **Create a Supabase project.** In the SQL editor, run the files in `supabase/migrations/` in order (`0001` → `0005`).
+1. **Create a Supabase project.** In the SQL editor, run the files in `supabase/migrations/` in order (`0001` → `0006`).
    (Or use the CLI: `supabase link` then `supabase db push`.)
 2. In **Authentication → Providers**, keep Email enabled. While testing, you can turn off "Confirm email".
 3. Copy `.env.example` to `.env.local` and fill in the URL, anon key and service-role key. The service-role key is only used by admins to create staff accounts.

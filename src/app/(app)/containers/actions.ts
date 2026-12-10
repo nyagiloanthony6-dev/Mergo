@@ -79,6 +79,9 @@ export async function setStatus(fd: FormData) {
       if (!c.seal_no) fail(back, "Enter the seal number before marking the container as stuffed");
     }
     if (target === "in_transit" && !c.bl_id) fail(back, "Assign the container to a BL before it departs");
+    if ((target === "in_transit" || target === "arrived") && c.bl_id) {
+      fail(back, `Departure and arrival are recorded on the BL (${c.bl_no}) so all its containers move together — use "Vessel sailed" on the BL page or "Mark arrived" on Pre-arrival`);
+    }
     if (target === "offloaded") {
       const { count } = await supabase
         .from("lcl_receipt_items")
@@ -154,26 +157,44 @@ export async function uploadDocument(fd: FormData) {
   const supabase = await createClient();
   const containerId = optStr(fd, "container_id");
   const blId = optStr(fd, "bl_id");
-  const back = containerId ? `/containers/${containerId}` : `/bls/${blId}`;
-  const file = fd.get("file");
-  if (!(file instanceof File) || file.size === 0) fail(back, "Choose a file to upload");
+  const back = str(fd, "back") || (containerId ? `/containers/${containerId}` : `/bls/${blId}`);
+  const files = fd.getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
+  if (!files.length) fail(back, "Choose a file to upload");
+  const docType = str(fd, "doc_type");
 
-  const safeName = file.name.replace(/[^\w.\-]+/g, "_");
-  const path = `${me.company_id}/${containerId ? "container/" + containerId : "bl/" + blId}/${Date.now()}-${safeName}`;
-  const { error: upErr } = await supabase.storage.from("documents").upload(path, file, { contentType: file.type || undefined });
-  if (upErr) fail(back, upErr);
-  const { error } = await supabase.from("documents").insert({
-    container_id: containerId,
-    bl_id: blId,
-    doc_type: str(fd, "doc_type"),
-    file_name: file.name,
-    file_path: path,
-  });
-  if (error) {
-    await supabase.storage.from("documents").remove([path]);
-    fail(back, error);
+  for (const file of files) {
+    const safeName = file.name.replace(/[^\w.\-]+/g, "_");
+    const path = `${me.company_id}/${containerId ? "container/" + containerId : "bl/" + blId}/${Date.now()}-${safeName}`;
+    const { error: upErr } = await supabase.storage.from("documents").upload(path, file, { contentType: file.type || undefined });
+    if (upErr) fail(back, upErr);
+    const { error } = await supabase.from("documents").insert({
+      container_id: containerId,
+      bl_id: blId,
+      receipt_id: optStr(fd, "receipt_id"),
+      doc_type: docType,
+      note: optStr(fd, "note"),
+      file_name: file.name,
+      file_path: path,
+    });
+    if (error) {
+      await supabase.storage.from("documents").remove([path]);
+      fail(back, error);
+    }
   }
-  done(back, "Document uploaded");
+
+  // Keep BL release milestones in step with uploaded documents
+  const stamp: Record<string, string> = { bl_draft: "bl_draft_at", bill_of_lading: "bl_final_at", telex_release: "telex_released_at" };
+  if (stamp[docType]) {
+    let targetBl = blId;
+    if (!targetBl && containerId) {
+      const { data } = await supabase.from("containers").select("bl_id").eq("id", containerId).single();
+      targetBl = data?.bl_id ?? null;
+    }
+    if (targetBl) {
+      await supabase.from("bills_of_lading").update({ [stamp[docType]]: new Date().toISOString() }).eq("id", targetBl).is(stamp[docType], null);
+    }
+  }
+  done(back, files.length > 1 ? `${files.length} documents uploaded` : "Document uploaded");
 }
 
 export async function deleteDocument(fd: FormData) {

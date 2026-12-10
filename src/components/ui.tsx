@@ -48,6 +48,15 @@ const STATUS_COLORS: Record<string, string> = {
   excess: "bg-amber-100 text-amber-800",
   pending: "bg-slate-100 text-slate-600",
   LCL: "bg-brand-100 text-brand-700",
+  // BL stages / PAD
+  draft: "bg-slate-100 text-slate-600",
+  booked: "bg-sky-100 text-sky-800",
+  gated_in: "bg-indigo-100 text-indigo-800",
+  on_board: "bg-violet-100 text-violet-800",
+  sailed: "bg-brand-600 text-white",
+  not_started: "bg-slate-100 text-slate-600",
+  sent_to_dar: "bg-saffron-soft text-amber-900",
+  lodged: "bg-emerald-100 text-emerald-800",
   // saffron for cargo waiting on action
   FCL: "bg-ink text-white",
 };

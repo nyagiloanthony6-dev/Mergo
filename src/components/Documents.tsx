@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
-import { DOC_TYPE_LABEL, dateTime } from "@/lib/format";
+import { dateTime } from "@/lib/format";
+import { DOC_LABEL, DOC_TYPES } from "@/lib/export";
 import { deleteDocument, uploadDocument } from "@/app/(app)/containers/actions";
 import { Card } from "./ui";
 
@@ -27,7 +28,7 @@ export async function Documents({ containerId, blId, packingListHref }: { contai
         {signed.map((d) => (
           <li key={d.id} className="flex items-center justify-between gap-3 py-2">
             <span className="min-w-0">
-              <span className="font-medium">{DOC_TYPE_LABEL[d.doc_type]}</span>{" "}
+              <span className="font-medium">{DOC_LABEL[d.doc_type] ?? d.doc_type}</span>{" "}
               <a href={d.url} target="_blank" className="break-all text-brand-600 hover:underline">{d.file_name}</a>
               <span className="block text-xs text-slate-500">{dateTime(d.uploaded_at)}</span>
             </span>
@@ -42,20 +43,17 @@ export async function Documents({ containerId, blId, packingListHref }: { contai
       <div className="mb-3 flex flex-wrap gap-2 text-xs">
         {["commercial_invoice", "bill_of_lading"].map((t) => (
           <span key={t} className={`rounded px-2 py-0.5 ${has(t) ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
-            {DOC_TYPE_LABEL[t]}: {has(t) ? "attached" : "missing"}
+            {DOC_LABEL[t]}: {has(t) ? "attached" : "missing"}
           </span>
         ))}
       </div>
       <form action={uploadDocument} className="flex flex-wrap items-end gap-2">
         {containerId && <input type="hidden" name="container_id" value={containerId} />}
         {blId && <input type="hidden" name="bl_id" value={blId} />}
-        <select name="doc_type" className="input max-w-48">
-          <option value="commercial_invoice">Commercial invoice</option>
-          <option value="bill_of_lading">Bill of lading</option>
-          <option value="packing_list">Packing list (signed copy)</option>
-          <option value="other">Other</option>
+        <select name="doc_type" className="input max-w-56">
+          {DOC_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
         </select>
-        <input type="file" name="file" required className="text-sm" accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls,.doc,.docx" />
+        <input type="file" name="file" multiple required className="text-sm" accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls,.doc,.docx" />
         <button className="btn-secondary">Upload</button>
       </form>
     </Card>
