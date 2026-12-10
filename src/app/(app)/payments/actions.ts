@@ -34,5 +34,10 @@ export async function recordPayment(fd: FormData) {
     reference: optStr(fd, "reference"),
   });
   if (error) fail(back, error);
-  redirect((receipt_id ? `/receiving/${receipt_id}` : `/containers/${container_id}`) + "?ok=" + encodeURIComponent("Payment recorded"));
+  let msg = "Payment recorded";
+  if (receipt_id) {
+    const { data: r } = await supabase.from("v_receipt_summary").select("balance_usd, release_note_no").eq("id", receipt_id).single();
+    if (r && Number(r.balance_usd) <= 0.009 && !r.release_note_no) msg = "Payment recorded — shipment is fully paid. You can now issue the release note below.";
+  }
+  redirect((receipt_id ? `/receiving/${receipt_id}` : `/containers/${container_id}`) + "?ok=" + encodeURIComponent(msg));
 }

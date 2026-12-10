@@ -4,7 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { flashParams, type SP } from "@/lib/flash";
 import { date, dateTime, num, tzs, usd } from "@/lib/format";
 import { Badge, Card, Field, Flash, PageHeader } from "@/components/ui";
-import { addItem, deleteItem, repriceReceipt } from "../actions";
+import { addItem, cancelReleaseNote, deleteItem, issueReleaseNote, repriceReceipt } from "../actions";
+import { formatPhone as fmtPhone } from "@/lib/phone";
 import { requireProfile } from "@/lib/auth";
 import { formatPhone } from "@/lib/phone";
 
@@ -16,7 +17,7 @@ export default async function ReceiptDetail({ params, searchParams }: { params: 
   const { data: r } = await supabase.from("v_receipt_summary").select("*").eq("id", id).maybeSingle();
   if (!r) notFound();
 
-  const [{ data: items }, { data: payments }, { data: categories }] = await Promise.all([
+  const [{ data: items }, { data: payments }, { data: categories }, { data: notes }] = await Promise.all([
     supabase
       .from("lcl_receipt_items")
       .select("*, category:cargo_categories(name), container:containers(id, container_no, status)")
@@ -24,7 +25,10 @@ export default async function ReceiptDetail({ params, searchParams }: { params: 
       .order("created_at"),
     supabase.from("payments").select("*").eq("receipt_id", id).order("paid_at"),
     supabase.from("cargo_categories").select("id, name").eq("active", true).order("name"),
+    supabase.from("release_notes").select("*").eq("receipt_id", id).order("issued_at", { ascending: false }),
   ]);
+  const activeNote = notes?.find((n) => n.status !== "cancelled");
+  const fullyPaid = Number(r.balance_usd) <= 0.009;
   const editable = !r.release_no;
 
   return (
@@ -131,6 +135,70 @@ export default async function ReceiptDetail({ params, searchParams }: { params: 
             </tbody>
           </table>
         ) : <p className="text-sm text-slate-500">No payments yet.</p>}
+      </Card>
+
+      <Card title="Release note (customer pickup authorisation)">
+        {activeNote ? (
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="text-sm">
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-lg font-semibold">{activeNote.note_no}</span>
+                <Badge value={activeNote.status === "used" ? "delivered" : "ok"} label={activeNote.status === "used" ? "used" : "valid"} />
+              </div>
+              <div className="mt-1 text-slate-600">
+                Verification code <span className="font-mono font-semibold tracking-widest">{activeNote.verify_code}</span> · issued {dateTime(activeNote.issued_at)}
+                {activeNote.used_at && <> · used {dateTime(activeNote.used_at)}</>}
+              </div>
+              <div className="text-slate-600">Collector: {activeNote.authorized_name || r.customer_name}{activeNote.authorized_id && ` · ID ${activeNote.authorized_id}`}{activeNote.authorized_phone && ` · ${activeNote.authorized_phone}`}</div>
+              {Number(activeNote.balance_at_issue) > 0 && <div className="text-xs text-coral">Issued by admin with balance {usd(activeNote.balance_at_issue)}</div>}
+              {!fullyPaid && activeNote.status === "issued" && <div className="mt-1 text-xs text-coral">Warning: shipment now has a balance of {usd(r.balance_usd)} — the warehouse will not release until it is paid.</div>}
+            </div>
+            <div className="flex flex-wrap items-start gap-2">
+              <Link href={`/print/release-note/${activeNote.id}`} target="_blank" className="btn">Print release note</Link>
+              <a
+                target="_blank"
+                className="btn-secondary"
+                href={`https://wa.me/${r.customer_phone}?text=${encodeURIComponent(
+                  `Hello ${r.customer_name}, your shipment ${r.receipt_no} is fully paid.\nRelease note: ${activeNote.note_no}\nVerification code: ${activeNote.verify_code}\nShow this with your ID at our Dar es Salaam warehouse when the cargo arrives.\n— ${me.company.name}`,
+                )}`}
+              >
+                Send on WhatsApp
+              </a>
+              {activeNote.status === "issued" && (
+                <form action={cancelReleaseNote} className="flex gap-1">
+                  <input type="hidden" name="id" value={activeNote.id} />
+                  <input type="hidden" name="receipt_id" value={r.id} />
+                  <input name="reason" placeholder="Reason to cancel" className="input w-40 py-1.5 text-xs" />
+                  <button className="btn-danger">Cancel</button>
+                </form>
+              )}
+            </div>
+          </div>
+        ) : r.release_no ? (
+          <p className="text-sm text-slate-500">Goods already released without a release note.</p>
+        ) : (
+          <form action={issueReleaseNote} className="grid grid-cols-2 items-end gap-2 md:grid-cols-6">
+            <input type="hidden" name="receipt_id" value={r.id} />
+            <p className={`col-span-2 text-sm md:col-span-6 ${fullyPaid ? "text-emerald-700" : "text-slate-600"}`}>
+              {fullyPaid
+                ? "Fully paid — issue a release note so the customer can collect the goods at the Dar warehouse once they arrive."
+                : `A release note can be issued once the balance of ${usd(r.balance_usd)} is paid.`}
+            </p>
+            <Field label="Collector name (optional)"><input name="authorized_name" placeholder={r.customer_name} className="input" /></Field>
+            <Field label="Collector ID no."><input name="authorized_id" placeholder="NIDA / passport" className="input" /></Field>
+            <Field label="Collector phone"><input name="authorized_phone" placeholder={fmtPhone(r.customer_phone)} className="input" /></Field>
+            <Field label="Note"><input name="notes" className="input" /></Field>
+            <div className="col-span-2 flex items-center gap-2">
+              {!fullyPaid && me.role === "admin" && <label className="flex items-center gap-1 text-xs"><input type="checkbox" name="override" /> issue with balance (admin)</label>}
+              <button className="btn" disabled={!fullyPaid && me.role !== "admin"}>Issue release note</button>
+            </div>
+          </form>
+        )}
+        {!!notes?.filter((n) => n.status === "cancelled").length && (
+          <ul className="mt-3 border-t border-slate-100 pt-2 text-xs text-slate-500">
+            {notes.filter((n) => n.status === "cancelled").map((n) => <li key={n.id}><span className="font-mono">{n.note_no}</span> cancelled {dateTime(n.cancelled_at)} — {n.cancel_reason}</li>)}
+          </ul>
+        )}
       </Card>
 
       {r.release_no && (

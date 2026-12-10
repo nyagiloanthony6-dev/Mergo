@@ -37,6 +37,15 @@ export default async function Track({ searchParams }: { searchParams: SP }) {
             <div className="text-sm">{result.customer_name} · {result.branch_name} · received {date(result.received_at)}</div>
             <div className="text-sm text-slate-600">{result.total_packages} packages · {num(result.total_cbm, 3)} CBM{result.container_no && <> · container {result.container_no}</>}{result.eta && <> · ETA {date(result.eta)}</>}</div>
             {result.stage === "partially_loaded" && <div className="mt-1 text-xs text-amber-700">Part of your goods has been loaded; the rest is waiting for the next container.</div>}
+            {result.release_note_no && !["released", "delivered"].includes(result.stage) && (
+              <div className="mt-2 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+                Paid in full · Release note <span className="font-mono font-semibold">{result.release_note_no}</span>.{" "}
+                {result.stage === "offloaded" ? "Your goods are ready for collection — bring the note and your ID." : "Bring it with your ID when your goods have arrived."}
+              </div>
+            )}
+            {!result.release_note_no && result.fully_paid === false && !["released", "delivered"].includes(result.stage) && (
+              <div className="mt-2 rounded-md bg-saffron-soft px-3 py-2 text-sm text-amber-900">Payment pending — a release note is issued once your shipment is fully paid.</div>
+            )}
           </div>
           <ol className="space-y-2">
             {STEPS.map((s, i) => (

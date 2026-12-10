@@ -126,3 +126,45 @@ export async function deleteItem(fd: FormData) {
   revalidatePath(back);
   redirect(back);
 }
+
+// ---------------------------------------------------------------- release notes
+export async function issueReleaseNote(fd: FormData) {
+  const me = await requireProfile();
+  const supabase = await createClient();
+  const receiptId = str(fd, "receipt_id");
+  const back = `/receiving/${receiptId}`;
+  const { data: r } = await supabase.from("v_receipt_summary").select("balance_usd, release_no").eq("id", receiptId).single();
+  if (!r) fail(back, "Receipt not found");
+  if (r.release_no) fail(back, "Goods are already released");
+  if (Number(r.balance_usd) > 0.009 && !(me.role === "admin" && str(fd, "override") === "on")) {
+    fail(back, `Not fully paid — balance ${Number(r.balance_usd).toFixed(2)} USD. Record the payment first.`);
+  }
+  const { data, error } = await supabase
+    .from("release_notes")
+    .insert({
+      receipt_id: receiptId,
+      authorized_name: str(fd, "authorized_name") || null,
+      authorized_id: str(fd, "authorized_id") || null,
+      authorized_phone: str(fd, "authorized_phone") || null,
+      notes: str(fd, "notes") || null,
+    })
+    .select("id, note_no")
+    .single();
+  if (error) fail(back, error.code === "23505" ? "A release note is already active for this shipment" : error);
+  redirect(`${back}?ok=` + encodeURIComponent(`Release note ${data.note_no} issued — print it or send it to the customer`));
+}
+
+export async function cancelReleaseNote(fd: FormData) {
+  await requireProfile();
+  const supabase = await createClient();
+  const back = `/receiving/${str(fd, "receipt_id")}`;
+  const reason = str(fd, "reason");
+  if (!reason) fail(back, "Give a reason for cancelling the release note");
+  const { error } = await supabase
+    .from("release_notes")
+    .update({ status: "cancelled", cancelled_at: new Date().toISOString(), cancel_reason: reason })
+    .eq("id", str(fd, "id"))
+    .eq("status", "issued");
+  if (error) fail(back, error);
+  redirect(`${back}?ok=` + encodeURIComponent("Release note cancelled — a new one can be issued"));
+}

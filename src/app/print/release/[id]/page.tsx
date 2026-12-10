@@ -11,6 +11,9 @@ export default async function ReleasePrint({ params }: { params: Promise<{ id: s
   const supabase = await createClient();
   const { data: ro } = await supabase.from("release_orders").select("*").eq("id", id).maybeSingle();
   if (!ro) notFound();
+  const { data: note } = ro.release_note_id
+    ? await supabase.from("release_notes").select("note_no, authorized_name, authorized_id").eq("id", ro.release_note_id).maybeSingle()
+    : { data: null };
   const [{ data: r }, { data: items }] = await Promise.all([
     supabase.from("v_receipt_summary").select("*").eq("id", ro.receipt_id).single(),
     supabase.from("lcl_receipt_items").select("*, container:containers(container_no)").eq("receipt_id", ro.receipt_id).order("created_at"),
@@ -27,6 +30,7 @@ export default async function ReleasePrint({ params }: { params: Promise<{ id: s
         <div><span className="text-slate-500">Method:</span> {ro.delivery_method === "delivery" ? "Delivery" : "Customer collection"}</div>
         <div><span className="text-slate-500">{ro.delivery_method === "delivery" ? "Driver" : "Collected by"}:</span> {ro.collected_by ?? "—"}</div>
         {ro.delivery_address && <div className="col-span-2"><span className="text-slate-500">Address:</span> {ro.delivery_address}</div>}
+        {note && <div className="col-span-2"><span className="text-slate-500">Release note:</span> <span className="font-mono">{note.note_no}</span> (verified){note.authorized_id && <> · collector ID {note.authorized_id}</>}</div>}
       </div>
       <table className="mb-6 w-full border-collapse [&_td]:border-b [&_td]:border-slate-200 [&_td]:py-1 [&_th]:border-b-2 [&_th]:border-slate-400 [&_th]:py-1 [&_th]:text-left">
         <thead><tr><th>Item</th><th>Container</th><th>Location</th><th className="text-right">Pkgs</th><th className="text-right">CBM</th><th>Released ✓</th></tr></thead>

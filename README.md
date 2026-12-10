@@ -66,6 +66,17 @@ select id from auth.users where email = 'your-email@example.com';
 ```
 Sign in again and you'll land on **/admin**. If you also run your own cargo company in Mergo, create it in /admin and add yourself as a user. The sidebar then shows both the platform console and your company.
 
+## Release notes (customer pickup)
+
+When a shipment is **fully paid**, at origin or in Dar and at any stage, staff issue a **release note** from the receipt page.
+
+- **Number and code:** `RN-26000001` plus a 6-character verification code. It can name an authorised collector (name, ID number, phone).
+- **Delivery:** print it (A5, "PAID IN FULL") or **send it on WhatsApp** to the customer's number in one click.
+- **Rules (in the database):** a note can't be issued while there's a balance (admins can override, and the balance is recorded). Only one valid note per shipment. Cancelling needs a reason and allows a new note.
+- **When the cargo is offloaded:** the warehouse searches by note number, enters the **verification code**, and releases. The note becomes *used* and appears on the release order.
+- **Tracking:** customers see "Paid in full · Release note RN-…" and are told when the goods are ready to collect.
+- A payment that clears the balance prompts staff to issue the note.
+
 ## Shipments tracker
 
 **Shipments** (`/shipments`) lists every shipment in one table: each LCL receipt and each FCL container.
@@ -113,7 +124,7 @@ A customer can have negotiated rates, e.g. standard General goods = $500/CBM but
 
 ## Setup
 
-1. **Create a Supabase project.** In the SQL editor, run the files in `supabase/migrations/` in order (`0001` → `0007`).
+1. **Create a Supabase project.** In the SQL editor, run the files in `supabase/migrations/` in order (`0001` → `0008`).
    (Or use the CLI: `supabase link` then `supabase db push`.)
 2. In **Authentication → Providers**, keep Email enabled. While testing, you can turn off "Confirm email".
 3. Copy `.env.example` to `.env.local` and fill in the URL, anon key and service-role key. The service-role key is only used by admins to create staff accounts.

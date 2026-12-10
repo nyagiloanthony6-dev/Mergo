@@ -13,7 +13,7 @@ const COLUMNS: [string, string][] = [
   ["port_of_loading", "POL"], ["etd", "ETD"], ["eta", "ETA"], ["sailed_at", "Sailed"], ["arrived_at", "Arrived"],
   ["status", "Status"], ["pad_status", "PAD"], ["charge_usd", "Charge USD"], ["discount_usd", "Discount USD"],
   ["paid_usd", "Paid USD"], ["balance_usd", "Balance USD"], ["payment_status", "Payment"],
-  ["release_no", "Release order"], ["delivered_at", "Delivered"],
+  ["release_note_no", "Release note"], ["release_no", "Release order"], ["delivered_at", "Delivered"],
 ];
 
 const cell = (v: unknown) => {

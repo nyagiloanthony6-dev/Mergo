@@ -87,7 +87,7 @@ export default async function Shipments({ searchParams }: { searchParams: SP }) 
               <th>Shipment</th><th>Customer</th><th>Origin</th><th>Goods</th>
               <th className="num">Pkgs</th><th className="num">CBM</th><th className="num">KG</th>
               <th>Container</th><th>BL / booking</th><th>Line · vessel</th><th>ETD</th><th>ETA</th>
-              <th>Status</th><th className="num">Charge</th><th className="num">Paid</th><th className="num">Balance</th><th>Payment</th><th>Release / delivered</th>
+              <th>Status</th><th className="num">Charge</th><th className="num">Paid</th><th className="num">Balance</th><th>Payment</th><th>Release note / order</th>
             </tr>
           </thead>
           <tbody>
@@ -124,7 +124,7 @@ export default async function Shipments({ searchParams }: { searchParams: SP }) 
                 <td className="num">{usd(s.paid_usd)}</td>
                 <td className={`num font-medium ${Number(s.balance_usd) > 0.009 ? "text-coral" : "text-emerald-700"}`}>{usd(s.balance_usd)}</td>
                 <td><Badge value={PAY_BADGE[s.payment_status] ?? "pending"} label={PAYMENT_STATUS_LABEL[s.payment_status] ?? s.payment_status} /></td>
-                <td className="whitespace-nowrap text-xs">{s.release_no && <div className="font-mono">{s.release_no}</div>}{s.delivered_at ? <span className="text-emerald-700">delivered {date(s.delivered_at)}</span> : !s.release_no && "—"}</td>
+                <td className="whitespace-nowrap text-xs">{s.release_note_no && !s.release_no && <div className="font-mono text-emerald-700">{s.release_note_no}</div>}{s.release_no && <div className="font-mono">{s.release_no}</div>}{s.delivered_at ? <span className="text-emerald-700">delivered {date(s.delivered_at)}</span> : !s.release_no && "—"}</td>
               </tr>
             ))}
           </tbody>

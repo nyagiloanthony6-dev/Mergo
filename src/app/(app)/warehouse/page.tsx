@@ -14,7 +14,7 @@ export default async function Warehouse({ searchParams }: { searchParams: SP }) 
   const supabase = await createClient();
 
   let ready = supabase.from("v_receipt_summary").select("*").eq("stage", "offloaded").order("received_at").limit(300);
-  if (q) ready = ready.or(`receipt_no.ilike.%${q}%,customer_name.ilike.%${q}%,customer_phone.ilike.%${phoneSearchDigits(q) || q}%`);
+  if (q) ready = ready.or(`receipt_no.ilike.%${q}%,release_note_no.ilike.%${q}%,customer_name.ilike.%${q}%,customer_phone.ilike.%${phoneSearchDigits(q) || q}%`);
 
   const [{ data: inbound }, { data: readyRows }, { data: outForDelivery }] = await Promise.all([
     supabase.from("v_container_summary").select("*").in("status", ["in_transit", "arrived", "under_customs", "cleared"]).order("arrived_at", { nullsFirst: false }),
@@ -57,12 +57,12 @@ export default async function Warehouse({ searchParams }: { searchParams: SP }) 
 
       <Card title={`Ready for release (${readyRows?.length ?? 0})`}>
         <form className="mb-3 flex gap-2">
-          <input name="q" defaultValue={q} placeholder="Receipt, customer or phone" className="input max-w-xs" />
+          <input name="q" defaultValue={q} placeholder="Release note, receipt, customer or phone" className="input max-w-xs" autoFocus />
           <button className="btn-secondary">Search</button>
         </form>
         <div className="overflow-x-auto">
           <table className="table min-w-[1000px]">
-            <thead><tr><th>Receipt</th><th>Customer</th><th className="num">Pkgs</th><th className="num">CBM</th><th className="num">Balance</th><th>Release</th></tr></thead>
+            <thead><tr><th>Receipt</th><th>Customer</th><th className="num">Pkgs</th><th className="num">CBM</th><th className="num">Balance</th><th>Release note</th><th>Release</th></tr></thead>
             <tbody>
               {readyRows?.map((r) => {
                 const owes = Number(r.balance_usd) > 0.009;
@@ -76,9 +76,14 @@ export default async function Warehouse({ searchParams }: { searchParams: SP }) 
                       {usd(r.balance_usd)}
                       {owes && <div><Link href={`/payments/new?receipt=${r.id}`} className="text-xs font-normal text-brand-600 hover:underline">Record payment</Link></div>}
                     </td>
+                    <td className="whitespace-nowrap">
+                      {r.release_note_no ? <><span className="font-mono text-xs font-semibold">{r.release_note_no}</span><div className="text-xs text-emerald-700">valid</div></> : <span className="text-xs text-slate-400">none</span>}
+                    </td>
                     <td>
                       <form action={releaseReceipt} className="flex flex-wrap items-center gap-2">
                         <input type="hidden" name="receipt_id" value={r.id} />
+                        <input type="hidden" name="q" value={q} />
+                        {r.release_note_no && <input name="verify_code" required={me.role !== "admin"} placeholder="Code" maxLength={6} className="input w-24 font-mono uppercase tracking-widest" title="Verification code on the release note" />}
                         <select name="delivery_method" className="input w-32"><option value="collect">Collect</option><option value="delivery">Delivery</option></select>
                         <input name="collected_by" placeholder="Collected by / driver" className="input w-40" />
                         <input name="delivery_address" placeholder="Delivery address" className="input w-44" />
