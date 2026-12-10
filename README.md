@@ -66,6 +66,16 @@ select id from auth.users where email = 'your-email@example.com';
 ```
 Sign in again and you'll land on **/admin**. If you also run your own cargo company in Mergo, create it in /admin and add yourself as a user. The sidebar then shows both the platform console and your company.
 
+## Shipments tracker
+
+**Shipments** (`/shipments`) lists every shipment in one table: each LCL receipt and each FCL container.
+
+- **Columns:** shipment no., type, received date, customer name and phone, origin, goods, packages, CBM and KG, container(s), size and seal, BL and booking, shipping line, vessel and voyage, ETD (and sailed), ETA (and arrived), status, PAD, charge (and special discount), paid, balance, payment status, release order and delivery.
+- **Filters:** search (shipment, customer, phone, container, BL, booking, vessel, goods), LCL or FCL, status (or *open*), payment (paid, partly paid, unpaid, *owing*), origin, received dates, ETA dates. Sort by newest, oldest, ETA, balance or customer.
+- **Totals** for the filtered set: count, CBM, charged, paid, outstanding.
+- **Export to Excel (CSV)** downloads the filtered list with every column.
+- Built on the database view `v_shipments` (migration 0007).
+
 ## Export workflow (master BL)
 
 Open **Export shipments** and create a shipment (master BL; use the booking number until the line issues the BL). The BL page walks through:
@@ -103,7 +113,7 @@ A customer can have negotiated rates, e.g. standard General goods = $500/CBM but
 
 ## Setup
 
-1. **Create a Supabase project.** In the SQL editor, run the files in `supabase/migrations/` in order (`0001` → `0006`).
+1. **Create a Supabase project.** In the SQL editor, run the files in `supabase/migrations/` in order (`0001` → `0007`).
    (Or use the CLI: `supabase link` then `supabase db push`.)
 2. In **Authentication → Providers**, keep Email enabled. While testing, you can turn off "Confirm email".
 3. Copy `.env.example` to `.env.local` and fill in the URL, anon key and service-role key. The service-role key is only used by admins to create staff accounts.
