@@ -26,16 +26,34 @@ export async function updateCompany(fd: FormData) {
   done(P, "Company settings saved");
 }
 
+const branchFields = (fd: FormData) => ({
+  name: str(fd, "name"),
+  kind: str(fd, "kind") === "destination" ? "destination" : "origin",
+  country: str(fd, "country"),
+  city: optStr(fd, "city"),
+  address: optStr(fd, "address"),
+  contact_person: optStr(fd, "contact_person"),
+  phone: optStr(fd, "phone"),
+  phone2: optStr(fd, "phone2"),
+  whatsapp: optStr(fd, "whatsapp"),
+  email: optStr(fd, "email"),
+  opening_hours: optStr(fd, "opening_hours"),
+});
+
 export async function addBranch(fd: FormData) {
   await requireAdmin();
   const supabase = await createClient();
-  const { error } = await supabase.from("branches").insert({
-    code: str(fd, "code").toUpperCase(),
-    name: str(fd, "name"),
-    country: str(fd, "country"),
-  });
-  if (error) fail(P + "#branches", error);
+  const { error } = await supabase.from("branches").insert({ code: str(fd, "code").toUpperCase(), ...branchFields(fd) });
+  if (error) fail(P + "#branches", error.code === "23505" ? "That branch code is already used" : error);
   done(P + "#branches", "Branch added");
+}
+
+export async function updateBranch(fd: FormData) {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { error } = await supabase.from("branches").update(branchFields(fd)).eq("id", str(fd, "id"));
+  if (error) fail(P + "#branches", error);
+  done(P + "#branches", "Branch saved");
 }
 
 export async function toggleBranch(fd: FormData) {

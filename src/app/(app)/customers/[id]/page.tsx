@@ -21,7 +21,7 @@ export default async function CustomerDetail({ params, searchParams }: { params:
     supabase.from("v_container_summary").select("*").eq("fcl_customer_id", id).order("created_at", { ascending: false }),
     supabase.from("customer_rates").select("*, category:cargo_categories(name), branch:branches(code)").eq("customer_id", id).order("created_at", { ascending: false }),
     supabase.from("cargo_categories").select("id, name").eq("active", true).order("name"),
-    supabase.from("branches").select("id, code").eq("active", true).order("code"),
+    supabase.from("branches").select("id, code").eq("active", true).eq("kind", "origin").order("code"),
     supabase.from("category_rates").select("*").lte("effective_from", new Date().toISOString().slice(0, 10)).order("effective_from", { ascending: false }),
   ]);
   const discountGiven = (receipts ?? []).reduce((s, r) => s + Number(r.discount_usd ?? 0), 0);

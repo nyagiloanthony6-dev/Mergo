@@ -146,6 +146,7 @@ export async function issueReleaseNote(fd: FormData) {
       authorized_name: str(fd, "authorized_name") || null,
       authorized_id: str(fd, "authorized_id") || null,
       authorized_phone: str(fd, "authorized_phone") || null,
+      pickup_branch_id: str(fd, "pickup_branch_id") || null,
       notes: str(fd, "notes") || null,
     })
     .select("id, note_no")

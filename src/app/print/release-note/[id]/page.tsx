@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { date, dateTime, num, STATUS_LABEL } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
 import { CompanyContact } from "../../PackingList";
+import { BranchBlock, BRANCH_COLS } from "@/components/BranchBlock";
 
 export default async function ReleaseNotePrint({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -17,6 +18,12 @@ export default async function ReleaseNotePrint({ params }: { params: Promise<{ i
     supabase.from("v_shipments").select("container_nos, bl_nos, vessel, voyage, eta").eq("kind", "LCL").eq("id", n.receipt_id).maybeSingle(),
   ]);
   const cancelled = n.status === "cancelled";
+  const [{ data: pickup }, { data: origin }] = await Promise.all([
+    n.pickup_branch_id
+      ? supabase.from("branches").select(BRANCH_COLS).eq("id", n.pickup_branch_id).maybeSingle()
+      : supabase.from("branches").select(BRANCH_COLS).eq("kind", "destination").eq("active", true).order("created_at").limit(1).maybeSingle(),
+    supabase.from("branches").select(BRANCH_COLS).eq("id", r?.branch_id ?? "").maybeSingle(),
+  ]);
 
   return (
     <div className="relative mx-auto max-w-2xl">
@@ -40,6 +47,11 @@ export default async function ReleaseNotePrint({ params }: { params: Promise<{ i
             ? <div className="rounded border-2 border-amber-600 px-3 py-1 text-sm font-bold text-amber-700">BALANCE DUE AT ISSUE</div>
             : <div className="rounded border-2 border-emerald-700 px-3 py-1 text-lg font-bold tracking-wide text-emerald-700">PAID IN FULL</div>}
         </div>
+      </div>
+
+      <div className="mb-4 grid grid-cols-2 gap-3">
+        <BranchBlock title="Collect your goods at" branch={pickup} highlight />
+        <BranchBlock title="Shipped from" branch={origin} />
       </div>
 
       <div className="mb-4 grid grid-cols-2 gap-x-6 gap-y-1">
@@ -71,7 +83,7 @@ export default async function ReleaseNotePrint({ params }: { params: Promise<{ i
       </div>
 
       <ol className="mb-8 list-decimal space-y-1 pl-5 text-xs text-slate-600">
-        <li>This note authorises collection of the goods above at our Dar es Salaam warehouse <b>after the cargo has arrived and been offloaded</b>.</li>
+        <li>This note authorises collection of the goods above at <b>{pickup?.name ?? "our warehouse"}</b> <b>after the cargo has arrived and been offloaded</b>.</li>
         <li>Present this note (printed or on your phone) with the verification code and a valid ID.</li>
         <li>Check arrival status online with your receipt number and phone before coming.</li>
         <li>Count your packages before leaving the warehouse. Claims after collection cannot be accepted.</li>

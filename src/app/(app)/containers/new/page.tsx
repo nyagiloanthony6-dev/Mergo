@@ -10,7 +10,7 @@ export default async function NewContainer({ searchParams }: { searchParams: SP 
   const { error, params } = await flashParams(searchParams);
   const supabase = await createClient();
   const [{ data: branches }, { data: types }] = await Promise.all([
-    supabase.from("branches").select("id, code, name").eq("active", true).order("code"),
+    supabase.from("branches").select("id, code, name").eq("active", true).eq("kind", "origin").order("code"),
     supabase.from("container_types").select("*").order("sort"),
   ]);
   const mode = params.mode === "FCL" ? "FCL" : "LCL";

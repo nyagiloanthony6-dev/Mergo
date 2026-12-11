@@ -18,7 +18,7 @@ export default async function Shipments({ searchParams }: { searchParams: SP }) 
   const [{ data: rows, count }, { data: totals }, { data: branches }] = await Promise.all([
     shipmentsQuery(supabase, f, "*", true).range(offset, offset + PAGE_SIZE - 1),
     shipmentsQuery(supabase, f, "cbm, charge_usd, paid_usd, balance_usd").limit(20000),
-    supabase.from("branches").select("id, code").order("code"),
+    supabase.from("branches").select("id, code").eq("kind", "origin").order("code"),
   ]);
   const t = ((totals ?? []) as unknown as { cbm: number; charge_usd: number; paid_usd: number; balance_usd: number }[]).reduce(
     (a, r) => ({ cbm: a.cbm + +r.cbm, charge: a.charge + +r.charge_usd, paid: a.paid + +r.paid_usd, balance: a.balance + Math.max(0, +r.balance_usd) }),

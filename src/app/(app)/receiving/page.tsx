@@ -18,7 +18,7 @@ export default async function ReceivingList({ searchParams }: { searchParams: SP
   if (q) { const s = safeQ(q); query = query.or(`receipt_no.ilike.%${s}%,customer_name.ilike.%${s}%,customer_phone.ilike.%${phoneSearchDigits(s) || s}%`); }
   if (stage) query = query.eq("stage", stage);
   if (branch) query = query.eq("branch_id", branch);
-  const [{ data: rows }, { data: branches }] = await Promise.all([query, supabase.from("branches").select("id, code").order("code")]);
+  const [{ data: rows }, { data: branches }] = await Promise.all([query, supabase.from("branches").select("id, code").eq("kind", "origin").order("code")]);
 
   return (
     <div className="max-w-7xl">

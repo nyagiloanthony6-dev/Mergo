@@ -4,7 +4,7 @@ import { flashParams, type SP } from "@/lib/flash";
 import { date, dateTime, num, tzs, usd } from "@/lib/format";
 import { Card, Empty, Field, Flash, PageHeader } from "@/components/ui";
 import { COUNTRIES } from "@/lib/phone";
-import { addBranch, addCategory, addFx, addRate, addStaff, toggleBranch, updateCompany, updateStaff } from "./actions";
+import { addBranch, addCategory, addFx, addRate, addStaff, toggleBranch, updateBranch, updateCompany, updateStaff } from "./actions";
 
 const ROLES = ["admin", "origin", "documentation", "warehouse", "finance"];
 
@@ -66,38 +66,55 @@ export default async function SettingsPage({ searchParams }: { searchParams: SP 
         </form>
       </Card>
 
-      <div id="branches" className="grid gap-6 lg:grid-cols-2">
-        <Card title="Origin branches">
-          <table className="table mb-4">
-            <thead><tr><th>Code</th><th>Name</th><th>Country</th><th></th></tr></thead>
-            <tbody>
-              {branches?.map((b) => (
-                <tr key={b.id} className={b.active ? "" : "opacity-50"}>
-                  <td className="font-mono">{b.code}</td><td>{b.name}</td><td>{b.country}</td>
-                  <td className="text-right">
-                    {isAdmin && (
-                      <form action={toggleBranch}>
-                        <input type="hidden" name="id" value={b.id} />
-                        <input type="hidden" name="active" value={String(!b.active)} />
-                        <button className="text-xs text-brand-600 hover:underline">{b.active ? "Deactivate" : "Activate"}</button>
-                      </form>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {!branches?.length && <Empty>No branches yet — add Guangzhou, Yiwu, Dubai, Mumbai…</Empty>}
+      <Card title="Branches & warehouses">
+        <div id="branches" className="space-y-3">
+          <p className="text-xs text-slate-500">
+            <b>Origin</b> branches receive goods and stuff containers (Guangzhou, Yiwu, Dubai, Mumbai…). <b>Destination</b> warehouses are where customers collect (e.g. Dar es Salaam).
+            Addresses and contacts print on goods receipts and release notes.
+          </p>
+          {branches?.map((b) => (
+            <details key={b.id} className={`rounded-lg border border-slate-200 ${b.active ? "" : "opacity-60"}`}>
+              <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm">
+                <span className="w-14 font-mono font-semibold">{b.code}</span>
+                <span className="font-medium">{b.name}</span>
+                <span className={`rounded px-1.5 py-0.5 text-xs ${b.kind === "destination" ? "bg-saffron-soft text-amber-900" : "bg-brand-100 text-brand-700"}`}>{b.kind === "destination" ? "Destination / pickup" : "Origin"}</span>
+                <span className="text-slate-500">{[b.city, b.country].filter(Boolean).join(", ")}</span>
+                <span className="text-xs text-slate-500">{[b.contact_person, b.phone].filter(Boolean).join(" · ")}</span>
+                {!b.address && <span className="text-xs text-coral">address missing</span>}
+                {!b.active && <span className="text-xs">inactive</span>}
+                <span className="ml-auto text-xs text-brand-600">{isAdmin ? "Edit" : "View"}</span>
+              </summary>
+              <div className="border-t border-slate-100 p-4">
+                <form action={updateBranch} className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                  <input type="hidden" name="id" value={b.id} />
+                  <BranchFields b={b} />
+                  {isAdmin && <div className="col-span-2 flex justify-end md:col-span-4"><button className="btn">Save branch</button></div>}
+                </form>
+                {isAdmin && (
+                  <form action={toggleBranch} className="mt-2">
+                    <input type="hidden" name="id" value={b.id} />
+                    <input type="hidden" name="active" value={String(!b.active)} />
+                    <button className="text-xs text-brand-600 hover:underline">{b.active ? "Deactivate branch" : "Activate branch"}</button>
+                  </form>
+                )}
+              </div>
+            </details>
+          ))}
+          {!branches?.length && <Empty>No branches yet — add Guangzhou, Yiwu, Dubai, Mumbai and your Dar es Salaam warehouse</Empty>}
           {isAdmin && (
-            <form action={addBranch} className="grid grid-cols-[80px_1fr_1fr_auto] items-end gap-2">
-              <Field label="Code"><input name="code" placeholder="GZ" className="input uppercase" required maxLength={6} /></Field>
-              <Field label="Name"><input name="name" placeholder="Guangzhou" className="input" required /></Field>
-              <Field label="Country"><input name="country" placeholder="China" className="input" required /></Field>
-              <button className="btn">Add</button>
-            </form>
+            <details className="rounded-lg border border-dashed border-slate-300">
+              <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-brand-600">+ Add branch / warehouse</summary>
+              <form action={addBranch} className="grid grid-cols-2 gap-3 border-t border-slate-100 p-4 md:grid-cols-4">
+                <Field label="Code"><input name="code" placeholder="GZ / DAR" className="input font-mono uppercase" required maxLength={6} /></Field>
+                <BranchFields />
+                <div className="col-span-2 flex justify-end md:col-span-4"><button className="btn">Add branch</button></div>
+              </form>
+            </details>
           )}
-        </Card>
+        </div>
+      </Card>
 
+      <div className="grid gap-6 lg:grid-cols-2">
         <Card title="Cargo categories">
           <table id="categories" className="table mb-4">
             <thead><tr><th>Category</th><th className="num">Heavy threshold</th></tr></thead>
@@ -151,7 +168,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: SP 
               <select name="category_id" className="input" required>{categories?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
             </Field>
             <Field label="Branch">
-              <select name="branch_id" className="input" required>{branches?.filter((b) => b.active).map((b) => <option key={b.id} value={b.id}>{b.code}</option>)}</select>
+              <select name="branch_id" className="input" required>{branches?.filter((b) => b.active && b.kind !== "destination").map((b) => <option key={b.id} value={b.id}>{b.code}</option>)}</select>
             </Field>
             <Field label="Charge by">
               <select name="default_basis" className="input"><option>CBM</option><option>KG</option><option>PCS</option></select>
@@ -252,5 +269,29 @@ export default async function SettingsPage({ searchParams }: { searchParams: SP 
         )}
       </Card>
     </div>
+  );
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function BranchFields({ b = {} as Record<string, any> }: { b?: Record<string, any> }) {
+  return (
+    <>
+      <Field label="Name"><input name="name" defaultValue={b.name ?? ""} className="input" required placeholder="Guangzhou warehouse" /></Field>
+      <Field label="Type">
+        <select name="kind" defaultValue={b.kind ?? "origin"} className="input">
+          <option value="origin">Origin (receives goods)</option>
+          <option value="destination">Destination / pickup warehouse</option>
+        </select>
+      </Field>
+      <Field label="Country"><input name="country" defaultValue={b.country ?? ""} className="input" required placeholder="China" /></Field>
+      <Field label="City"><input name="city" defaultValue={b.city ?? ""} className="input" placeholder="Guangzhou" /></Field>
+      <Field label="Address" className="col-span-2"><textarea name="address" defaultValue={b.address ?? ""} rows={2} className="input" placeholder="Street, building, area, landmark" /></Field>
+      <Field label="Contact person"><input name="contact_person" defaultValue={b.contact_person ?? ""} className="input" /></Field>
+      <Field label="Opening hours"><input name="opening_hours" defaultValue={b.opening_hours ?? ""} className="input" placeholder="Mon–Sat 08:00–17:00" /></Field>
+      <Field label="Phone"><input name="phone" defaultValue={b.phone ?? ""} className="input" placeholder="+86 138 0000 0000" /></Field>
+      <Field label="Phone 2"><input name="phone2" defaultValue={b.phone2 ?? ""} className="input" /></Field>
+      <Field label="WhatsApp"><input name="whatsapp" defaultValue={b.whatsapp ?? ""} className="input" /></Field>
+      <Field label="Email"><input name="email" type="email" defaultValue={b.email ?? ""} className="input" /></Field>
+    </>
   );
 }

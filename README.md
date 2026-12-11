@@ -66,6 +66,15 @@ select id from auth.users where email = 'your-email@example.com';
 ```
 Sign in again and you'll land on **/admin**. If you also run your own cargo company in Mergo, create it in /admin and add yourself as a user. The sidebar then shows both the platform console and your company.
 
+## Branches, addresses & contacts
+
+Settings → **Branches & warehouses**. Each branch has a code, name, **type**, country, city, address, contact person, two phones, WhatsApp, email and opening hours.
+
+- **Origin** branches (Guangzhou, Yiwu, Dubai, Mumbai…) receive goods and stuff containers. Only these appear in receiving, containers, rates and special rates (also enforced in the database).
+- **Destination / pickup** warehouses (e.g. Dar es Salaam) are where customers collect.
+- The **goods receipt** prints "Received at" (the origin branch) and "Collect in Tanzania at" (the pickup warehouse).
+- The **release note** prints "Collect your goods at" (pickup warehouse, highlighted) and "Shipped from". If there are several pickup warehouses, staff choose one when issuing the note.
+
 ## Release notes (customer pickup)
 
 When a shipment is **fully paid**, at origin or in Dar and at any stage, staff issue a **release note** from the receipt page.
@@ -124,7 +133,7 @@ A customer can have negotiated rates, e.g. standard General goods = $500/CBM but
 
 ## Setup
 
-1. **Create a Supabase project.** In the SQL editor, run the files in `supabase/migrations/` in order (`0001` → `0008`).
+1. **Create a Supabase project.** In the SQL editor, run the files in `supabase/migrations/` in order (`0001` → `0009`).
    (Or use the CLI: `supabase link` then `supabase db push`.)
 2. In **Authentication → Providers**, keep Email enabled. While testing, you can turn off "Confirm email".
 3. Copy `.env.example` to `.env.local` and fill in the URL, anon key and service-role key. The service-role key is only used by admins to create staff accounts.

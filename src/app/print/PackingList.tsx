@@ -67,3 +67,4 @@ export function CompanyContact({ company }: { company: { phone: string | null; e
   const parts = [company.address, company.phone, company.email, company.tin && `TIN ${company.tin}`].filter(Boolean);
   return parts.length ? <div className="text-xs text-slate-500">{parts.join(" · ")}</div> : null;
 }
+

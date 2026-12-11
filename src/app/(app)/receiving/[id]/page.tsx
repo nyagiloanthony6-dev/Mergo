@@ -17,7 +17,7 @@ export default async function ReceiptDetail({ params, searchParams }: { params: 
   const { data: r } = await supabase.from("v_receipt_summary").select("*").eq("id", id).maybeSingle();
   if (!r) notFound();
 
-  const [{ data: items }, { data: payments }, { data: categories }, { data: notes }] = await Promise.all([
+  const [{ data: items }, { data: payments }, { data: categories }, { data: notes }, { data: pickups }] = await Promise.all([
     supabase
       .from("lcl_receipt_items")
       .select("*, category:cargo_categories(name), container:containers(id, container_no, status)")
@@ -25,7 +25,8 @@ export default async function ReceiptDetail({ params, searchParams }: { params: 
       .order("created_at"),
     supabase.from("payments").select("*").eq("receipt_id", id).order("paid_at"),
     supabase.from("cargo_categories").select("id, name").eq("active", true).order("name"),
-    supabase.from("release_notes").select("*").eq("receipt_id", id).order("issued_at", { ascending: false }),
+    supabase.from("release_notes").select("*, pickup:branches(name)").eq("receipt_id", id).order("issued_at", { ascending: false }),
+    supabase.from("branches").select("id, name").eq("kind", "destination").eq("active", true).order("created_at"),
   ]);
   const activeNote = notes?.find((n) => n.status !== "cancelled");
   const fullyPaid = Number(r.balance_usd) <= 0.009;
@@ -149,6 +150,7 @@ export default async function ReceiptDetail({ params, searchParams }: { params: 
                 Verification code <span className="font-mono font-semibold tracking-widest">{activeNote.verify_code}</span> · issued {dateTime(activeNote.issued_at)}
                 {activeNote.used_at && <> · used {dateTime(activeNote.used_at)}</>}
               </div>
+              <div className="text-slate-600">Pickup: {activeNote.pickup?.name ?? "—"}</div>
               <div className="text-slate-600">Collector: {activeNote.authorized_name || r.customer_name}{activeNote.authorized_id && ` · ID ${activeNote.authorized_id}`}{activeNote.authorized_phone && ` · ${activeNote.authorized_phone}`}</div>
               {Number(activeNote.balance_at_issue) > 0 && <div className="text-xs text-coral">Issued by admin with balance {usd(activeNote.balance_at_issue)}</div>}
               {!fullyPaid && activeNote.status === "issued" && <div className="mt-1 text-xs text-coral">Warning: shipment now has a balance of {usd(r.balance_usd)} — the warehouse will not release until it is paid.</div>}
@@ -159,7 +161,7 @@ export default async function ReceiptDetail({ params, searchParams }: { params: 
                 target="_blank"
                 className="btn-secondary"
                 href={`https://wa.me/${r.customer_phone}?text=${encodeURIComponent(
-                  `Hello ${r.customer_name}, your shipment ${r.receipt_no} is fully paid.\nRelease note: ${activeNote.note_no}\nVerification code: ${activeNote.verify_code}\nShow this with your ID at our Dar es Salaam warehouse when the cargo arrives.\n— ${me.company.name}`,
+                  `Hello ${r.customer_name}, your shipment ${r.receipt_no} is fully paid.\nRelease note: ${activeNote.note_no}\nVerification code: ${activeNote.verify_code}\nCollect at ${activeNote.pickup?.name ?? "our Dar es Salaam warehouse"} with your ID when the cargo arrives.\n— ${me.company.name}`,
                 )}`}
               >
                 Send on WhatsApp
@@ -187,7 +189,13 @@ export default async function ReceiptDetail({ params, searchParams }: { params: 
             <Field label="Collector name (optional)"><input name="authorized_name" placeholder={r.customer_name} className="input" /></Field>
             <Field label="Collector ID no."><input name="authorized_id" placeholder="NIDA / passport" className="input" /></Field>
             <Field label="Collector phone"><input name="authorized_phone" placeholder={fmtPhone(r.customer_phone)} className="input" /></Field>
-            <Field label="Note"><input name="notes" className="input" /></Field>
+            {pickups && pickups.length > 1 ? (
+              <Field label="Pickup warehouse">
+                <select name="pickup_branch_id" className="input">{pickups.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
+              </Field>
+            ) : (
+              <>{pickups?.[0] && <input type="hidden" name="pickup_branch_id" value={pickups[0].id} />}<Field label="Note"><input name="notes" className="input" /></Field></>
+            )}
             <div className="col-span-2 flex items-center gap-2">
               {!fullyPaid && me.role === "admin" && <label className="flex items-center gap-1 text-xs"><input type="checkbox" name="override" /> issue with balance (admin)</label>}
               <button className="btn" disabled={!fullyPaid && me.role !== "admin"}>Issue release note</button>

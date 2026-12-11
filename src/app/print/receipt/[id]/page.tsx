@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { requireProfile } from "@/lib/auth";
 import { CompanyContact } from "../../PackingList";
+import { BranchBlock, BRANCH_COLS } from "@/components/BranchBlock";
 import { createClient } from "@/lib/supabase/server";
 import { dateTime, num, usd } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
@@ -11,12 +12,20 @@ export default async function ReceiptPrint({ params }: { params: Promise<{ id: s
   const supabase = await createClient();
   const { data: r } = await supabase.from("v_receipt_summary").select("*").eq("id", id).maybeSingle();
   if (!r) notFound();
-  const { data: items } = await supabase.from("lcl_receipt_items").select("*, category:cargo_categories(name)").eq("receipt_id", id).order("created_at");
+  const [{ data: items }, { data: origin }, { data: pickup }] = await Promise.all([
+    supabase.from("lcl_receipt_items").select("*, category:cargo_categories(name)").eq("receipt_id", id).order("created_at"),
+    supabase.from("branches").select(BRANCH_COLS).eq("id", r.branch_id).maybeSingle(),
+    supabase.from("branches").select(BRANCH_COLS).eq("kind", "destination").eq("active", true).order("created_at").limit(1).maybeSingle(),
+  ]);
   return (
     <div className="mx-auto max-w-2xl">
       <div className="mb-4 flex items-start justify-between border-b-2 border-ink pb-3">
         <div><div className="text-lg font-bold">{me.company.name}</div><CompanyContact company={me.company} /><div className="text-slate-500">{r.branch_name} warehouse</div></div>
         <div className="text-right"><div className="text-lg font-bold">GOODS RECEIPT</div><div className="font-mono text-base">{r.receipt_no}</div><div className="text-slate-500">{dateTime(r.received_at)}</div></div>
+      </div>
+      <div className="mb-4 grid grid-cols-2 gap-3">
+        <BranchBlock title="Received at" branch={origin} />
+        <BranchBlock title="Collect in Tanzania at" branch={pickup} />
       </div>
       <div className="mb-4"><span className="text-slate-500">Customer:</span> <b>{r.customer_name}</b> · {formatPhone(r.customer_phone)}</div>
       <table className="mb-4 w-full border-collapse [&_td]:border-b [&_td]:border-slate-200 [&_td]:py-1 [&_th]:border-b-2 [&_th]:border-slate-400 [&_th]:py-1 [&_th]:text-left">

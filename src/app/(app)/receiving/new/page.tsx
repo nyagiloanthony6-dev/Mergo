@@ -9,7 +9,7 @@ export default async function NewReceipt() {
   const me = await requireProfile();
   const supabase = await createClient();
   const [{ data: branches }, { data: categories }, { data: rates }] = await Promise.all([
-    supabase.from("branches").select("id, code, name").eq("active", true).order("code"),
+    supabase.from("branches").select("id, code, name").eq("active", true).eq("kind", "origin").order("code"),
     supabase.from("cargo_categories").select("id, name").eq("active", true).order("name"),
     supabase.from("category_rates").select("*"),
   ]);
