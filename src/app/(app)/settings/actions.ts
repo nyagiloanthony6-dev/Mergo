@@ -38,6 +38,7 @@ const branchFields = (fd: FormData) => ({
   whatsapp: optStr(fd, "whatsapp"),
   email: optStr(fd, "email"),
   opening_hours: optStr(fd, "opening_hours"),
+  receipt_language: optStr(fd, "receipt_language"),
 });
 
 export async function addBranch(fd: FormData) {

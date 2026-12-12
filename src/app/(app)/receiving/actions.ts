@@ -78,7 +78,7 @@ export async function createReceipt(input: {
     return { error: errMsg(e) };
   }
   revalidatePath("/receiving");
-  redirect(`/receiving/${receiptId}?ok=` + encodeURIComponent("Goods received"));
+  redirect(`/print/receipt/${receiptId}?new=1`);
 }
 
 export async function addItem(fd: FormData) {

@@ -127,7 +127,7 @@ export default async function ReceiptDetail({ params, searchParams }: { params: 
             <tbody>
               {payments.map((p) => (
                 <tr key={p.id}>
-                  <td className="font-mono">{p.payment_no}</td><td>{date(p.paid_at)}</td><td className="capitalize">{p.side}</td><td>{p.method ?? "—"}</td>
+                  <td><Link href={`/print/payment/${p.id}`} target="_blank" className="font-mono text-brand-600 hover:underline" title="Print payment receipt">{p.payment_no}</Link></td><td>{date(p.paid_at)}</td><td className="capitalize">{p.side}</td><td>{p.method ?? "—"}</td>
                   <td className="num">{p.currency === "TZS" ? tzs(p.amount) : usd(p.amount)}</td>
                   <td className="num">{p.fx_rate ? num(p.fx_rate) : "—"}</td>
                   <td className="num">{usd(p.amount_usd)}</td>
@@ -138,6 +138,7 @@ export default async function ReceiptDetail({ params, searchParams }: { params: 
         ) : <p className="text-sm text-slate-500">No payments yet.</p>}
       </Card>
 
+      <span id="release-note" />
       <Card title="Release note (customer pickup authorisation)">
         {activeNote ? (
           <div className="flex flex-wrap items-start justify-between gap-4">

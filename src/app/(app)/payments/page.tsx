@@ -40,7 +40,7 @@ export default async function Payments({ searchParams }: { searchParams: SP }) {
           <tbody>
             {rows?.map((p) => (
               <tr key={p.id}>
-                <td className="font-mono">{p.payment_no}</td>
+                <td><Link href={`/print/payment/${p.id}`} target="_blank" className="font-mono text-brand-600 hover:underline" title="Print payment receipt">{p.payment_no}</Link></td>
                 <td>{date(p.paid_at)}</td>
                 <td>{p.customer?.name}<div className="text-xs text-slate-500">{formatPhone(p.customer?.phone)}</div></td>
                 <td>

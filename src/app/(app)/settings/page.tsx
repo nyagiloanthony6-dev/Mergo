@@ -4,6 +4,7 @@ import { flashParams, type SP } from "@/lib/flash";
 import { date, dateTime, num, tzs, usd } from "@/lib/format";
 import { Card, Empty, Field, Flash, PageHeader } from "@/components/ui";
 import { COUNTRIES } from "@/lib/phone";
+import { RECEIPT_LANGUAGES } from "@/lib/receipt-i18n";
 import { addBranch, addCategory, addFx, addRate, addStaff, toggleBranch, updateBranch, updateCompany, updateStaff } from "./actions";
 
 const ROLES = ["admin", "origin", "documentation", "warehouse", "finance"];
@@ -292,6 +293,12 @@ function BranchFields({ b = {} as Record<string, any> }: { b?: Record<string, an
       <Field label="Phone 2"><input name="phone2" defaultValue={b.phone2 ?? ""} className="input" /></Field>
       <Field label="WhatsApp"><input name="whatsapp" defaultValue={b.whatsapp ?? ""} className="input" /></Field>
       <Field label="Email"><input name="email" type="email" defaultValue={b.email ?? ""} className="input" /></Field>
+      <Field label="Receipt 2nd language">
+        <select name="receipt_language" defaultValue={b.receipt_language ?? ""} className="input">
+          <option value="">English only</option>
+          {RECEIPT_LANGUAGES.map((l) => <option key={l.code} value={l.code}>English + {l.name}</option>)}
+        </select>
+      </Field>
     </>
   );
 }

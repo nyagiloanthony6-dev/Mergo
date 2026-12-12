@@ -22,22 +22,21 @@ export async function recordPayment(fd: FormData) {
   if (!customer_id) fail(back, "Select a receipt or FCL container");
 
   const currency = str(fd, "currency");
-  const { error } = await supabase.from("payments").insert({
-    customer_id,
-    receipt_id,
-    container_id,
-    side: str(fd, "side"),
-    currency,
-    amount: Number(str(fd, "amount")),
-    fx_rate: currency === "TZS" ? numOrNull(fd, "fx_rate") : null,
-    method: optStr(fd, "method"),
-    reference: optStr(fd, "reference"),
-  });
+  const { data, error } = await supabase
+    .from("payments")
+    .insert({
+      customer_id,
+      receipt_id,
+      container_id,
+      side: str(fd, "side"),
+      currency,
+      amount: Number(str(fd, "amount")),
+      fx_rate: currency === "TZS" ? numOrNull(fd, "fx_rate") : null,
+      method: optStr(fd, "method"),
+      reference: optStr(fd, "reference"),
+    })
+    .select("id")
+    .single();
   if (error) fail(back, error);
-  let msg = "Payment recorded";
-  if (receipt_id) {
-    const { data: r } = await supabase.from("v_receipt_summary").select("balance_usd, release_note_no").eq("id", receipt_id).single();
-    if (r && Number(r.balance_usd) <= 0.009 && !r.release_note_no) msg = "Payment recorded — shipment is fully paid. You can now issue the release note below.";
-  }
-  redirect((receipt_id ? `/receiving/${receipt_id}` : `/containers/${container_id}`) + "?ok=" + encodeURIComponent(msg));
+  redirect(`/print/payment/${data.id}?new=1`);
 }

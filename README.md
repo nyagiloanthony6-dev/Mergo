@@ -66,6 +66,12 @@ select id from auth.users where email = 'your-email@example.com';
 ```
 Sign in again and you'll land on **/admin**. If you also run your own cargo company in Mergo, create it in /admin and add yourself as a user. The sidebar then shows both the platform console and your company.
 
+## Receipts
+
+- **Goods receipt:** saving received goods opens the receipt straight away, and the print dialog appears automatically. The page has **Send on WhatsApp** (items, packages, CBM, charge, paid, balance and a tracking link), **Record payment** and **Receive more goods**. Reprint it any time from the receipt page.
+- **Payment receipt:** recording a payment opens an official receipt (`PMT-…`). It shows the amount in USD or TZS with the exchange rate and USD equivalent, method and reference, total charge, paid to date and balance after this payment, "PAID IN FULL" when settled, the cashier's name, and the branch where it was paid. It also has a WhatsApp button and, when fully paid, a shortcut to **Issue release note**. Reprint it from the payment number on the receipt or Payments page.
+- **Bilingual:** each branch can set a **Receipt 2nd language** (Chinese, Hindi, Arabic, Turkish, French or Swahili), printed under or beside the English labels. Goods receipts use the receiving branch's language. Payment receipts use the origin branch's language (paid at origin) or the pickup warehouse's language (paid in Tanzania). Have local staff review the wording once (`src/lib/receipt-i18n.tsx`).
+
 ## Branches, addresses & contacts
 
 Settings → **Branches & warehouses**. Each branch has a code, name, **type**, country, city, address, contact person, two phones, WhatsApp, email and opening hours.
@@ -133,7 +139,7 @@ A customer can have negotiated rates, e.g. standard General goods = $500/CBM but
 
 ## Setup
 
-1. **Create a Supabase project.** In the SQL editor, run the files in `supabase/migrations/` in order (`0001` → `0009`).
+1. **Create a Supabase project.** In the SQL editor, run the files in `supabase/migrations/` in order (`0001` → `0010`).
    (Or use the CLI: `supabase link` then `supabase db push`.)
 2. In **Authentication → Providers**, keep Email enabled. While testing, you can turn off "Confirm email".
 3. Copy `.env.example` to `.env.local` and fill in the URL, anon key and service-role key. The service-role key is only used by admins to create staff accounts.
